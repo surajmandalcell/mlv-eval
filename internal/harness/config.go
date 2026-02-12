@@ -1,0 +1,94 @@
+package harness
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Config is the whole of mlv-eval.yaml.
+type Config struct {
+	Target Target  `yaml:"target"`
+	Suites []Suite `yaml:"suites"`
+
+	Dir string `yaml:"-"`
+}
+
+// Target is the system under evaluation. Exactly one field is set.
+type Target struct {
+	HTTP    string `yaml:"http"`
+	Command string `yaml:"command"`
+}
+
+type Suite struct {
+	Name    string             `yaml:"name"`
+	Type    string             `yaml:"type"`
+	Dataset string             `yaml:"dataset"`
+	Scorers []string           `yaml:"scorers"`
+	Gate    map[string]float64 `yaml:"gate"`
+}
+
+// UnmarshalYAML accepts both "target: http://host" and "target: {command: ./x}".
+func (t *Target) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		t.HTTP = node.Value
+		return nil
+	}
+	type plain Target
+	var p plain
+	if err := node.Decode(&p); err != nil {
+		return err
+	}
+	*t = Target(p)
+	return nil
+}
+
+func Load(path string) (*Config, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var c Config
+	if err := yaml.Unmarshal(raw, &c); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	c.Dir = filepath.Dir(path)
+	if err := c.validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return &c, nil
+}
+
+func (c *Config) validate() error {
+	switch {
+	case c.Target.HTTP == "" && c.Target.Command == "":
+		return fmt.Errorf("target: set either an http url or a command")
+	case c.Target.HTTP != "" && c.Target.Command != "":
+		return fmt.Errorf("target: set http or command, not both")
+	case len(c.Suites) == 0:
+		return fmt.Errorf("suites: define at least one suite")
+	}
+	for i := range c.Suites {
+		s := &c.Suites[i]
+		if s.Dataset == "" {
+			return fmt.Errorf("suites[%d]: dataset is required", i)
+		}
+		if s.Name == "" {
+			s.Name = s.Type
+		}
+		if s.Name == "" {
+			s.Name = fmt.Sprintf("suite%d", i+1)
+		}
+	}
+	return nil
+}
+
+// DatasetPath resolves a suite dataset relative to the config file.
+func (c *Config) DatasetPath(s Suite) string {
+	if filepath.IsAbs(s.Dataset) {
+		return s.Dataset
+	}
+	return filepath.Join(c.Dir, s.Dataset)
+}
