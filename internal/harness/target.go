@@ -64,10 +64,13 @@ func (h *httpCaller) Call(ctx context.Context, c Case) (map[string]any, error) {
 }
 
 func NewCaller(t Target, dir string) (Caller, error) {
-	if t.HTTP == "" {
-		return nil, fmt.Errorf("target: no http url configured")
+	switch {
+	case t.HTTP != "":
+		return &httpCaller{url: t.HTTP, client: &http.Client{Timeout: 2 * time.Minute}}, nil
+	case t.Command != "":
+		return &commandCaller{command: t.Command, dir: dir}, nil
 	}
-	return &httpCaller{url: t.HTTP, client: &http.Client{Timeout: 2 * time.Minute}}, nil
+	return nil, fmt.Errorf("target: no http url or command configured")
 }
 
 func snippet(b []byte) string {
