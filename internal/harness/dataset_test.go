@@ -42,3 +42,30 @@ func TestLoadDatasetReportsBadLine(t *testing.T) {
 		t.Fatal("expected a parse error naming the line")
 	}
 }
+
+func TestCaseIDIgnoresFormattingAndKeyOrder(t *testing.T) {
+	a, err := LoadDataset(writeDataset(t, `{"input":{"q":"oat milk","n":2},"expected":{"ids":["p_203"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := LoadDataset(writeDataset(t, `{"expected": {"ids": ["p_203"]}, "input": {"n": 2, "q": "oat milk"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a[0].ID != b[0].ID {
+		t.Fatalf("ids drifted: %s vs %s", a[0].ID, b[0].ID)
+	}
+	if len(a[0].ID) != 12 {
+		t.Fatalf("id = %q, want 12 chars", a[0].ID)
+	}
+}
+
+func TestCaseIDDiffersByContent(t *testing.T) {
+	cs, err := LoadDataset(writeDataset(t, "{\"input\":{\"q\":\"a\"}}\n{\"input\":{\"q\":\"b\"}}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cs[0].ID == cs[1].ID {
+		t.Fatal("different cases share an id")
+	}
+}

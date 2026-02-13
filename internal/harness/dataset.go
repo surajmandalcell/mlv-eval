@@ -2,6 +2,8 @@ package harness
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,7 +16,23 @@ type Case struct {
 	Expected map[string]any `json:"expected"`
 	Tags     []string       `json:"tags,omitempty"`
 
-	Line int `json:"-"`
+	ID   string `json:"-"`
+	Line int    `json:"-"`
+}
+
+// caseID is a content hash, so a case keeps the same id across runs and files.
+// Reformatting the line or reordering its keys does not move it, which is what
+// makes "mlv-eval diff" able to line two runs up.
+func caseID(c Case) string {
+	canonical, err := json.Marshal(struct {
+		I map[string]any `json:"input"`
+		E map[string]any `json:"expected"`
+	}{c.Input, c.Expected})
+	if err != nil {
+		canonical = []byte(fmt.Sprint(c.Input, c.Expected))
+	}
+	sum := sha256.Sum256(canonical)
+	return hex.EncodeToString(sum[:])[:12]
 }
 
 // LoadDataset reads a JSONL file, one case per line. Blank lines and # comments
@@ -42,6 +60,7 @@ func LoadDataset(path string) ([]Case, error) {
 			return nil, fmt.Errorf("%s:%d: case has no input", path, n)
 		}
 		c.Line = n
+		c.ID = caseID(c)
 		cases = append(cases, c)
 	}
 	if err := sc.Err(); err != nil {
