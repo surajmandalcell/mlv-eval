@@ -22,8 +22,9 @@ type Result struct {
 type Scorer func(Input) Result
 
 var builtin = map[string]Scorer{
-	"exact": Exact,
-	"fuzzy": Fuzzy,
+	"exact":  Exact,
+	"fuzzy":  Fuzzy,
+	"fields": Fields,
 }
 
 // Get resolves a scorer by the name used in mlv-eval.yaml.
