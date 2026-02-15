@@ -41,7 +41,7 @@ func TestFuzzyIsOneWhenNormalizedEqual(t *testing.T) {
 }
 
 func TestGetUnknownScorer(t *testing.T) {
-	if _, err := Get("nope"); err == nil {
+	if _, err := Get("nope", Params{}); err == nil {
 		t.Fatal("expected an error for an unknown scorer")
 	}
 }

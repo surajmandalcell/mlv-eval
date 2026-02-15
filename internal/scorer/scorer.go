@@ -2,7 +2,10 @@
 // 0 and 1. Scorers know nothing about the runner, so they stay easy to test.
 package scorer
 
-import "fmt"
+import (
+	"fmt"
+	"path/filepath"
+)
 
 // Input is everything a scorer is allowed to look at.
 type Input struct {
@@ -24,9 +27,15 @@ var builtin = map[string]Scorer{
 }
 
 // Get resolves a scorer by the name used in mlv-eval.yaml.
-func Get(name string) (Scorer, error) {
+func Get(name string, p Params) (Scorer, error) {
 	if s, ok := builtin[name]; ok {
 		return s, nil
+	}
+	if name == "schema" {
+		if p.Schema == "" {
+			return nil, fmt.Errorf("scorer \"schema\" needs a schema file: add \"schema: <file>\" to the suite")
+		}
+		return Schema(filepath.Join(p.Dir, p.Schema))
 	}
 	return nil, fmt.Errorf("unknown scorer %q", name)
 }
