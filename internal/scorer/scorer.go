@@ -5,6 +5,8 @@ package scorer
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
+	"strings"
 )
 
 // Input is everything a scorer is allowed to look at.
@@ -25,12 +27,20 @@ var builtin = map[string]Scorer{
 	"exact":  Exact,
 	"fuzzy":  Fuzzy,
 	"fields": Fields,
+	"mrr":    MRR,
 }
 
 // Get resolves a scorer by the name used in mlv-eval.yaml.
 func Get(name string, p Params) (Scorer, error) {
 	if s, ok := builtin[name]; ok {
 		return s, nil
+	}
+	if k, ok := strings.CutPrefix(name, "hit@"); ok {
+		n, err := strconv.Atoi(k)
+		if err != nil || n < 1 {
+			return nil, fmt.Errorf("scorer %q: k must be a positive number, as in hit@5", name)
+		}
+		return HitAtK(n), nil
 	}
 	if name == "schema" {
 		if p.Schema == "" {
