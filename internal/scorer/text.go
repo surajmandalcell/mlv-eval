@@ -51,6 +51,9 @@ func normalize(s string) string {
 // similarity is 1 minus normalized Levenshtein distance.
 func similarity(a, b string) float64 {
 	longest := max(len(a), len(b))
+	if longest == 0 {
+		return 1
+	}
 	return 1 - float64(levenshtein(a, b))/float64(longest)
 }
 

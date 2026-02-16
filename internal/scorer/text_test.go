@@ -45,3 +45,10 @@ func TestGetUnknownScorer(t *testing.T) {
 		t.Fatal("expected an error for an unknown scorer")
 	}
 }
+
+func TestFuzzyHandlesEmptyStrings(t *testing.T) {
+	r := Fuzzy(in(map[string]any{"note": ""}, map[string]any{"note": ""}))
+	if r.Score != 1 {
+		t.Fatalf("two empty strings should match exactly, got %v", r.Score)
+	}
+}
