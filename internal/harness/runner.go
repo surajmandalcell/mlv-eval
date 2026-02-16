@@ -30,6 +30,9 @@ type CaseResult struct {
 	Output   map[string]any
 	Err      error
 	Duration time.Duration
+
+	Scores  map[string]float64
+	Reasons map[string]string
 }
 
 // Run sends every case to the target, at most Concurrency at a time, and returns
