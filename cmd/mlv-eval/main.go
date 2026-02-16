@@ -56,25 +56,22 @@ func cmdRun(args []string) int {
 	}
 	opt := harness.Options{Concurrency: *concurrency, Timeout: *timeout, Retries: *retries}
 
+	var suites []harness.SuiteResult
 	for _, suite := range cfg.Suites {
 		cases, err := harness.LoadDataset(cfg.DatasetPath(suite))
 		if err != nil {
 			return fail(err)
 		}
+		scorers, err := harness.BuildScorers(suite, cfg.Dir)
+		if err != nil {
+			return fail(err)
+		}
 		start := time.Now()
 		results := harness.Run(context.Background(), caller, cases, opt)
-
-		errored := 0
-		for _, r := range results {
-			if r.Err != nil {
-				errored++
-				fmt.Fprintf(os.Stderr, "  %s line %d: %v\n", r.Case.ID, r.Case.Line, r.Err)
-			}
-		}
-		fmt.Printf("%-14s %d cases, %d errors, %s\n",
-			suite.Name, len(results), errored, time.Since(start).Round(time.Millisecond))
+		harness.ScoreAll(results, scorers)
+		suites = append(suites, harness.Summarize(suite, scorers, results, time.Since(start)))
 	}
-	return 0
+	return harness.Report(os.Stdout, suites)
 }
 
 func fail(err error) int {

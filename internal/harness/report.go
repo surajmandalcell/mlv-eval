@@ -1,0 +1,106 @@
+package harness
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"sort"
+	"strings"
+	"time"
+)
+
+// maxFailureLines keeps a red CI log readable. The full detail is in the run
+// record, not in the terminal.
+const maxFailureLines = 8
+
+type palette struct{ dim, green, red, bold, reset string }
+
+func colors(w io.Writer) palette {
+	f, ok := w.(*os.File)
+	if !ok || os.Getenv("NO_COLOR") != "" {
+		return palette{}
+	}
+	if info, err := f.Stat(); err != nil || info.Mode()&os.ModeCharDevice == 0 {
+		return palette{}
+	}
+	return palette{dim: "\033[2m", green: "\033[32m", red: "\033[31m", bold: "\033[1m", reset: "\033[0m"}
+}
+
+// Report prints the score table and returns the process exit code.
+func Report(w io.Writer, suites []SuiteResult) int {
+	c := colors(w)
+	pass := true
+	for _, s := range suites {
+		if !s.Pass() {
+			pass = false
+		}
+		printSuite(w, c, s)
+	}
+	if pass {
+		fmt.Fprintf(w, "%s%sGATE PASS%s\n", c.bold, c.green, c.reset)
+		return 0
+	}
+	fmt.Fprintf(w, "%s%sGATE FAIL%s\n", c.bold, c.red, c.reset)
+	return 1
+}
+
+func printSuite(w io.Writer, c palette, s SuiteResult) {
+	label := s.Name
+	for _, m := range s.Metrics {
+		mark, color := "  ", c.dim
+		if m.Gated {
+			mark, color = "OK", c.green
+			if !m.Pass() {
+				mark, color = "XX", c.red
+			}
+		}
+		gate := "-"
+		if m.Gated {
+			gate = fmt.Sprintf("%.2f", m.Threshold)
+		}
+		fmt.Fprintf(w, "%-14s %-10s %s%.3f%s  gate %-5s %s%s%s\n",
+			label, m.Name, color, m.Mean, c.reset, gate, color, mark, c.reset)
+		label = ""
+	}
+	fmt.Fprintf(w, "%s%-14s %d cases, %d errors, %s%s\n\n",
+		c.dim, "", len(s.Cases), s.Errors, s.Elapsed.Round(time.Millisecond), c.reset)
+	printFailures(w, c, s)
+}
+
+func printFailures(w io.Writer, c palette, s SuiteResult) {
+	type failure struct {
+		id, text string
+		score    float64
+	}
+	var failures []failure
+	for _, r := range s.Cases {
+		if r.Err != nil {
+			failures = append(failures, failure{r.Case.ID, r.Err.Error(), -1})
+			continue
+		}
+		for name, reason := range r.Reasons {
+			failures = append(failures, failure{r.Case.ID, name + ": " + reason, r.Scores[name]})
+		}
+	}
+	if len(failures) == 0 {
+		return
+	}
+	sort.SliceStable(failures, func(i, j int) bool { return failures[i].score < failures[j].score })
+
+	shown := min(len(failures), maxFailureLines)
+	for _, f := range failures[:shown] {
+		fmt.Fprintf(w, "  %s%s%s  %s\n", c.dim, f.id, c.reset, trim(f.text, 90))
+	}
+	if rest := len(failures) - shown; rest > 0 {
+		fmt.Fprintf(w, "  %s...and %d more%s\n", c.dim, rest, c.reset)
+	}
+	fmt.Fprintln(w)
+}
+
+func trim(s string, n int) string {
+	s = strings.ReplaceAll(s, "\n", " ")
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "..."
+}
