@@ -28,6 +28,7 @@ var builtin = map[string]Scorer{
 	"fuzzy":  Fuzzy,
 	"fields": Fields,
 	"mrr":    MRR,
+	"iou":    IoU,
 }
 
 // Get resolves a scorer by the name used in mlv-eval.yaml.
