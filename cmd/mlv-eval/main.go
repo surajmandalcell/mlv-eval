@@ -20,6 +20,7 @@ flags:
   -concurrency n  cases in flight at once
   -timeout d      per-case timeout (default 30s)
   -retries n      retries per failing case
+  -json           write the report as json, for CI
 `
 
 func main() {
@@ -44,6 +45,7 @@ func cmdRun(args []string) int {
 	concurrency := fs.Int("concurrency", 0, "cases in flight at once")
 	timeout := fs.Duration("timeout", 30*time.Second, "per-case timeout")
 	retries := fs.Int("retries", 0, "retries per failing case")
+	asJSON := fs.Bool("json", false, "write the report as json")
 	fs.Parse(args)
 
 	cfg, err := harness.Load(*path)
@@ -70,6 +72,9 @@ func cmdRun(args []string) int {
 		results := harness.Run(context.Background(), caller, cases, opt)
 		harness.ScoreAll(results, scorers)
 		suites = append(suites, harness.Summarize(suite, scorers, results, time.Since(start)))
+	}
+	if *asJSON {
+		return harness.ReportJSON(os.Stdout, suites)
 	}
 	return harness.Report(os.Stdout, suites)
 }
