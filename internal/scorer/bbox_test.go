@@ -36,3 +36,31 @@ func TestIoUNoOverlap(t *testing.T) {
 		t.Fatalf("score = %v", r.Score)
 	}
 }
+
+func TestIoUIgnoresDetectionOrder(t *testing.T) {
+	a := item("yogurt", 0, 0, 10, 10)
+	b := item("oat milk", 100, 100, 120, 120)
+	r := IoU(detections([]any{a, b}, []any{b, a}))
+	if r.Score != 1 {
+		t.Fatalf("score = %v, detections have no meaningful order", r.Score)
+	}
+}
+
+func TestIoUPenalisesExtraBoxes(t *testing.T) {
+	a := item("yogurt", 0, 0, 10, 10)
+	ghost := item("yogurt", 500, 500, 510, 510)
+	r := IoU(detections([]any{a}, []any{a, ghost}))
+	if r.Score != 0.5 {
+		t.Fatalf("score = %v, want 0.5 for one hit and one false positive", r.Score)
+	}
+}
+
+func TestIoUWrongLabelDoesNotMatch(t *testing.T) {
+	r := IoU(detections(
+		[]any{item("yogurt", 0, 0, 10, 10)},
+		[]any{item("oat milk", 0, 0, 10, 10)},
+	))
+	if r.Score != 0 {
+		t.Fatalf("score = %v, a perfect box with the wrong label is not a hit", r.Score)
+	}
+}

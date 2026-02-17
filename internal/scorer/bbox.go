@@ -1,27 +1,71 @@
 package scorer
 
-// IoU scores detection boxes: the overlap between what the case expects and
-// what the model drew, averaged over the expected boxes.
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// IoU scores detection boxes. Each expected box is matched to the best free
+// prediction with the same label, then the matched overlaps are averaged over
+// max(expected, predicted) so that inventing extra boxes costs you.
 //
-// TODO: this pairs boxes by position in the list, which only holds when the
-// model happens to return them in dataset order. Needs real matching.
+// Matching is greedy by descending overlap. Optimal assignment would need
+// Hungarian, which is not worth it at the handful of boxes per image these
+// datasets carry.
 func IoU(in Input) Result {
 	want := boxesOf(in.Expected)
 	got := boxesOf(in.Output)
-	if len(want) == 0 {
+	if len(want) == 0 && len(got) == 0 {
 		return perfect()
 	}
-	total := 0.0
+	if len(want) == 0 {
+		return miss("%d box(es) predicted, none expected", len(got))
+	}
+
+	matched, total := match(want, got)
+	score := total / float64(max(len(want), len(got)))
+	if score >= 1 {
+		return perfect()
+	}
+	return Result{
+		Score: score,
+		Reason: fmt.Sprintf("matched %d/%d boxes, %d predicted",
+			matched, len(want), len(got)),
+	}
+}
+
+type pair struct {
+	w, g int
+	iou  float64
+}
+
+// match greedily pairs expected and predicted boxes, best overlap first.
+func match(want, got []box) (count int, total float64) {
+	var pairs []pair
 	for i, w := range want {
-		if i < len(got) {
-			total += iou(w.rect, got[i].rect)
+		for j, g := range got {
+			if w.label != "" && !strings.EqualFold(w.label, g.label) {
+				continue
+			}
+			if v := iou(w.rect, g.rect); v > 0 {
+				pairs = append(pairs, pair{i, j, v})
+			}
 		}
 	}
-	score := total / float64(len(want))
-	if score < 1 {
-		return Result{Score: score, Reason: "boxes drifted"}
+	sort.Slice(pairs, func(a, b int) bool { return pairs[a].iou > pairs[b].iou })
+
+	usedW := make([]bool, len(want))
+	usedG := make([]bool, len(got))
+	for _, p := range pairs {
+		if usedW[p.w] || usedG[p.g] {
+			continue
+		}
+		usedW[p.w], usedG[p.g] = true, true
+		total += p.iou
+		count++
 	}
-	return perfect()
+	return count, total
 }
 
 type box struct {
