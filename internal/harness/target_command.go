@@ -17,7 +17,11 @@ type commandCaller struct {
 }
 
 func (c *commandCaller) Call(ctx context.Context, k Case) (map[string]any, error) {
-	body, err := json.Marshal(request{CaseID: k.ID, Input: k.Input})
+	input, err := resolveImage(k.Input, c.dir, false)
+	if err != nil {
+		return nil, err
+	}
+	body, err := json.Marshal(request{CaseID: k.ID, Input: input})
 	if err != nil {
 		return nil, err
 	}

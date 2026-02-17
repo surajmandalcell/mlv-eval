@@ -28,11 +28,16 @@ type request struct {
 
 type httpCaller struct {
 	url    string
+	dir    string
 	client *http.Client
 }
 
 func (h *httpCaller) Call(ctx context.Context, c Case) (map[string]any, error) {
-	body, err := json.Marshal(request{CaseID: c.ID, Input: c.Input})
+	input, err := resolveImage(c.Input, h.dir, true)
+	if err != nil {
+		return nil, err
+	}
+	body, err := json.Marshal(request{CaseID: c.ID, Input: input})
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +71,7 @@ func (h *httpCaller) Call(ctx context.Context, c Case) (map[string]any, error) {
 func NewCaller(t Target, dir string) (Caller, error) {
 	switch {
 	case t.HTTP != "":
-		return &httpCaller{url: t.HTTP, client: &http.Client{Timeout: 2 * time.Minute}}, nil
+		return &httpCaller{url: t.HTTP, dir: dir, client: &http.Client{Timeout: 2 * time.Minute}}, nil
 	case t.Command != "":
 		return &commandCaller{command: t.Command, dir: dir}, nil
 	}
