@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/surajmandalcell/mlv-eval/internal/preset"
 	"github.com/surajmandalcell/mlv-eval/internal/scorer"
 )
 
@@ -44,6 +45,9 @@ func (s SuiteResult) Pass() bool {
 // the config fails before the first case is sent anywhere.
 func BuildScorers(s Suite, dir string) ([]NamedScorer, error) {
 	names := s.Scorers
+	if len(names) == 0 {
+		names = preset.Defaults(s.Type)
+	}
 	if len(names) == 0 {
 		names = []string{"exact"}
 	}
