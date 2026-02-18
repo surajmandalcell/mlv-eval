@@ -1,0 +1,11 @@
+# Point this at your own extractor by setting MLV_TARGET in .env.
+target: ${MLV_TARGET:-}
+
+suites:
+  - name: text2json
+    type: text2json
+    dataset: cases.jsonl
+    schema: schema.json
+    gate:
+      schema: 1.00
+      fields: 0.75

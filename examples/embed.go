@@ -5,5 +5,5 @@ package examples
 
 import "embed"
 
-//go:embed all:image2meta all:query2rank
+//go:embed all:image2meta all:query2rank all:text2json
 var FS embed.FS

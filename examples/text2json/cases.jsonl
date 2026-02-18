@@ -1,0 +1,8 @@
+{"input": {"text": "GREENFIELD GROCER\n12 Mill Road\n\nOat Milk 1L      2.15\nCornflakes 500g  1.89\n\nTOTAL            4.04\nVISA ****4021"}, "expected": {"merchant": "Greenfield Grocer", "total": 4.04, "currency": "GBP", "line_count": 2}}
+{"input": {"text": "HARBOUR MARKET\nGreek Yogurt 750g   3.40\nEggs Free Range 12  2.99\nSourdough Loaf      2.50\nTOTAL               8.89"}, "expected": {"merchant": "Harbour Market", "total": 8.89, "currency": "GBP", "line_count": 3}}
+{"input": {"text": "CORNER PANTRY\n\nGranola Maple 400g  4.25\n\nTOTAL  4.25\nCASH   5.00\nCHANGE 0.75"}, "expected": {"merchant": "Corner Pantry", "total": 4.25, "currency": "GBP", "line_count": 1}}
+{"input": {"text": "NORTHGATE FOODS\nMozzarella Grated  2.10\nCheddar Mature     3.15\nWholemeal Bread    1.40\nMuesli 750g        3.60\nTOTAL             10.25"}, "expected": {"merchant": "Northgate Foods", "total": 10.25, "currency": "GBP", "line_count": 4}}
+{"input": {"text": "STATION STORES\nAlmond Milk 1L 1.95\nTOTAL 1.95"}, "expected": {"merchant": "Station Stores", "total": 1.95, "currency": "GBP", "line_count": 1}}
+{"input": {"text": "MEADOW & SON\nSkyr Vanilla 450g   2.20\nWhole Milk 2L       1.65\nTOTAL               3.85"}, "expected": {"merchant": "Meadow & Son", "total": 3.85, "currency": "GBP", "line_count": 2}}
+{"input": {"text": "RIVERSIDE DELI\nCheddar Mature 200g 3.15\nSourdough Loaf 500g 2.50\nGreek Yogurt Honey  2.80\nTOTAL               8.45"}, "expected": {"merchant": "Riverside Deli", "total": 8.45, "currency": "GBP", "line_count": 3}}
+{"input": {"text": "THE DAILY LOAF\nWholemeal Bread 800g 1.40\nEggs Free Range 6    1.75\nTOTAL                3.15"}, "expected": {"merchant": "The Daily Loaf", "total": 3.15, "currency": "GBP", "line_count": 2}}

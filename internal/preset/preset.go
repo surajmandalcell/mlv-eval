@@ -29,6 +29,12 @@ func init() {
 		Summary: "a query goes in, a ranked list of ids comes out",
 		Scorers: []string{"hit@5", "mrr"},
 	})
+	register(Preset{
+		Name:    "text2json",
+		Summary: "loose text goes in, structured fields come out",
+		Scorers: []string{"schema", "fields", "fuzzy"},
+		Schema:  "schema.json",
+	})
 }
 
 func Get(name string) (Preset, bool) {

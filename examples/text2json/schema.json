@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "text2json output",
+  "type": "object",
+  "required": ["merchant", "total", "currency", "line_count"],
+  "properties": {
+    "merchant": {"type": "string", "minLength": 1},
+    "total": {"type": "number", "minimum": 0},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "line_count": {"type": "integer", "minimum": 0}
+  }
+}
