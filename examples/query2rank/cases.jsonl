@@ -1,0 +1,16 @@
+{"input": {"q": "oat milk barista"}, "expected": {"ids": ["p_101"]}}
+{"input": {"q": "oat milk"}, "expected": {"ids": ["p_101", "p_102"]}}
+{"input": {"q": "greek yogurt 750g"}, "expected": {"ids": ["p_201"]}}
+{"input": {"q": "plain yogurt"}, "expected": {"ids": ["p_201", "p_203"]}}
+{"input": {"q": "dairy free milk"}, "expected": {"ids": ["p_101", "p_102", "p_103"]}}
+{"input": {"q": "breakfast cereal"}, "expected": {"ids": ["p_301", "p_302", "p_303"]}}
+{"input": {"q": "granola"}, "expected": {"ids": ["p_303"]}}
+{"input": {"q": "grated cheese"}, "expected": {"ids": ["p_402"]}}
+{"input": {"q": "mature cheddar"}, "expected": {"ids": ["p_401"]}}
+{"input": {"q": "half dozen eggs"}, "expected": {"ids": ["p_502"]}}
+{"input": {"q": "eggs"}, "expected": {"ids": ["p_501", "p_502"]}}
+{"input": {"q": "brown bread"}, "expected": {"ids": ["p_601"]}}
+{"input": {"q": "sourdough"}, "expected": {"ids": ["p_602"]}}
+{"input": {"q": "skyr"}, "expected": {"ids": ["p_203"]}}
+{"input": {"q": "whole milk"}, "expected": {"ids": ["p_104"]}}
+{"input": {"q": "muesli"}, "expected": {"ids": ["p_302"]}}

@@ -24,6 +24,11 @@ func init() {
 		Scorers: []string{"schema", "fields", "iou"},
 		Schema:  "schema.json",
 	})
+	register(Preset{
+		Name:    "query2rank",
+		Summary: "a query goes in, a ranked list of ids comes out",
+		Scorers: []string{"hit@5", "mrr"},
+	})
 }
 
 func Get(name string) (Preset, bool) {

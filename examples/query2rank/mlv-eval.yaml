@@ -1,0 +1,10 @@
+# Point this at your own search endpoint by setting MLV_TARGET in .env.
+target: ${MLV_TARGET:-}
+
+suites:
+  - name: query2rank
+    type: query2rank
+    dataset: cases.jsonl
+    gate:
+      hit@5: 0.85
+      mrr: 0.65
