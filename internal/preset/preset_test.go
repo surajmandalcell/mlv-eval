@@ -1,6 +1,10 @@
 package preset
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/surajmandalcell/mlv-eval/examples"
+)
 
 func TestUnknownPreset(t *testing.T) {
 	if _, ok := Get("nope"); ok {
@@ -20,11 +24,11 @@ func TestRegisteredPresetsAreUsable(t *testing.T) {
 		if p.Summary == "" || len(p.Scorers) == 0 {
 			t.Fatalf("%s: needs a summary and scorers", name)
 		}
-		if len(p.Files) == 0 {
-			t.Fatalf("%s: needs scaffold files", name)
+		if _, err := examples.FS.ReadFile(name + "/mlv-eval.yaml"); err != nil {
+			t.Fatalf("%s: scaffold is missing mlv-eval.yaml: %v", name, err)
 		}
-		if _, ok := p.Files["mlv-eval.yaml"]; !ok {
-			t.Fatalf("%s: scaffold must include mlv-eval.yaml", name)
+		if _, err := examples.FS.ReadFile(name + "/cases.jsonl"); err != nil {
+			t.Fatalf("%s: scaffold is missing cases.jsonl: %v", name, err)
 		}
 	}
 }

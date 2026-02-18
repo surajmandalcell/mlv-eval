@@ -11,12 +11,20 @@ type Preset struct {
 	Scorers []string
 	Gate    map[string]float64
 	Schema  string
-	Files   map[string]string
 }
 
 var presets = map[string]Preset{}
 
 func register(p Preset) { presets[p.Name] = p }
+
+func init() {
+	register(Preset{
+		Name:    "image2meta",
+		Summary: "an image goes in, labelled items with boxes come out",
+		Scorers: []string{"schema", "fields", "iou"},
+		Schema:  "schema.json",
+	})
+}
 
 func Get(name string) (Preset, bool) {
 	p, ok := presets[name]

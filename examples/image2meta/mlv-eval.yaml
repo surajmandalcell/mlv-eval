@@ -1,0 +1,13 @@
+# Point this at your own detector by setting MLV_TARGET in .env.
+# Out of the box it runs against the bundled mock so the demo works offline.
+target: ${MLV_TARGET:-}
+
+suites:
+  - name: image2meta
+    type: image2meta
+    dataset: cases.jsonl
+    schema: schema.json
+    gate:
+      schema: 1.00
+      fields: 0.60
+      iou: 0.70
