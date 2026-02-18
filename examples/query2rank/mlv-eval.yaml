@@ -1,5 +1,7 @@
 # Point this at your own search endpoint by setting MLV_TARGET in .env.
-target: ${MLV_TARGET:-}
+target:
+  # swap for   http: ${MLV_TARGET}   once your own service is up
+  command: mlv-eval mock query2rank
 
 suites:
   - name: query2rank

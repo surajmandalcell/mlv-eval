@@ -1,6 +1,8 @@
 # Point this at your own detector by setting MLV_TARGET in .env.
 # Out of the box it runs against the bundled mock so the demo works offline.
-target: ${MLV_TARGET:-}
+target:
+  # swap for   http: ${MLV_TARGET}   once your own service is up
+  command: mlv-eval mock image2meta
 
 suites:
   - name: image2meta
@@ -9,5 +11,5 @@ suites:
     schema: schema.json
     gate:
       schema: 1.00
-      fields: 0.60
-      iou: 0.70
+      fields: 0.90
+      iou: 0.85

@@ -2,6 +2,7 @@ package harness
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,10 +45,51 @@ func LoadDotenv(dir string) error {
 	return sc.Err()
 }
 
-// expandEnv replaces ${VAR} and ${VAR:-fallback} in the raw config.
+// expandEnv replaces ${VAR} and ${VAR:-fallback} in the raw config. Comments are
+// left alone, so a commented out example line cannot fail the run.
 func expandEnv(raw []byte) ([]byte, error) {
 	missing := map[string]bool{}
-	out := envRef.ReplaceAllFunc(raw, func(m []byte) []byte {
+	var out bytes.Buffer
+	for i, line := range bytes.Split(raw, []byte("\n")) {
+		if i > 0 {
+			out.WriteByte('\n')
+		}
+		code, comment := splitComment(line)
+		out.Write(expandLine(code, missing))
+		out.Write(comment)
+	}
+	if len(missing) > 0 {
+		names := make([]string, 0, len(missing))
+		for n := range missing {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		return nil, fmt.Errorf("unset variable(s): %s (set them in .env, see .env.example)",
+			strings.Join(names, ", "))
+	}
+	return out.Bytes(), nil
+}
+
+// splitComment cuts a yaml line at an unquoted comment marker.
+func splitComment(line []byte) (code, comment []byte) {
+	quote := byte(0)
+	for i, c := range line {
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"':
+			quote = c
+		case c == '#' && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t'):
+			return line[:i], line[i:]
+		}
+	}
+	return line, nil
+}
+
+func expandLine(raw []byte, missing map[string]bool) []byte {
+	return envRef.ReplaceAllFunc(raw, func(m []byte) []byte {
 		g := envRef.FindSubmatch(m)
 		if v, ok := os.LookupEnv(string(g[1])); ok && v != "" {
 			return []byte(v)
@@ -58,14 +100,4 @@ func expandEnv(raw []byte) ([]byte, error) {
 		missing[string(g[1])] = true
 		return m
 	})
-	if len(missing) > 0 {
-		names := make([]string, 0, len(missing))
-		for n := range missing {
-			names = append(names, n)
-		}
-		sort.Strings(names)
-		return nil, fmt.Errorf("unset variable(s): %s (set them in .env, see .env.example)",
-			strings.Join(names, ", "))
-	}
-	return out, nil
 }

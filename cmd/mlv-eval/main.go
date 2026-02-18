@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"github.com/surajmandalcell/mlv-eval/internal/harness"
+	"github.com/surajmandalcell/mlv-eval/internal/mock"
 )
 
 const usage = `mlv-eval - CI-gated eval harness for any AI system
 
 usage:
   mlv-eval run [flags]
+  mlv-eval mock <preset>   stand in target used by the bundled examples
 
 flags:
   -c string       config file (default "mlv-eval.yaml")
@@ -31,6 +33,8 @@ func main() {
 	switch os.Args[1] {
 	case "run":
 		os.Exit(cmdRun(os.Args[2:]))
+	case "mock":
+		os.Exit(cmdMock(os.Args[2:]))
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:
@@ -77,6 +81,19 @@ func cmdRun(args []string) int {
 		return harness.ReportJSON(os.Stdout, suites)
 	}
 	return harness.Report(os.Stdout, suites)
+}
+
+// cmdMock is the stand in target the scaffolds point at, so a fresh project
+// runs without a model behind it.
+func cmdMock(args []string) int {
+	if len(args) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: mlv-eval mock <preset>")
+		return 2
+	}
+	if err := mock.Run(args[0], os.Stdin, os.Stdout); err != nil {
+		return fail(err)
+	}
+	return 0
 }
 
 func fail(err error) int {

@@ -19,3 +19,24 @@ func TestExpandEnvReportsMissing(t *testing.T) {
 		t.Fatal("expected an error naming the unset variable")
 	}
 }
+
+func TestExpandEnvLeavesCommentsAlone(t *testing.T) {
+	out, err := expandEnv([]byte("target: local  # or ${MLV_TARGET}\n# also ${MLV_OTHER}\n"))
+	if err != nil {
+		t.Fatalf("a commented out variable must not fail the run: %v", err)
+	}
+	if string(out) != "target: local  # or ${MLV_TARGET}\n# also ${MLV_OTHER}\n" {
+		t.Fatalf("comments were rewritten: %q", out)
+	}
+}
+
+func TestExpandEnvStillSeesQuotedHash(t *testing.T) {
+	t.Setenv("MLV_TARGET", "http://x")
+	out, err := expandEnv([]byte(`a: "# ${MLV_TARGET}"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) != `a: "# http://x"` {
+		t.Fatalf("expanded = %q", out)
+	}
+}
