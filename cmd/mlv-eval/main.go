@@ -9,11 +9,13 @@ import (
 
 	"github.com/surajmandalcell/mlv-eval/internal/harness"
 	"github.com/surajmandalcell/mlv-eval/internal/mock"
+	"github.com/surajmandalcell/mlv-eval/internal/preset"
 )
 
 const usage = `mlv-eval - CI-gated eval harness for any AI system
 
 usage:
+  mlv-eval init [preset]   write a runnable example project here
   mlv-eval run [flags]
   mlv-eval mock <preset>   stand in target used by the bundled examples
 
@@ -33,6 +35,8 @@ func main() {
 	switch os.Args[1] {
 	case "run":
 		os.Exit(cmdRun(os.Args[2:]))
+	case "init":
+		os.Exit(cmdInit(os.Args[2:]))
 	case "mock":
 		os.Exit(cmdMock(os.Args[2:]))
 	case "-h", "--help", "help":
@@ -81,6 +85,28 @@ func cmdRun(args []string) int {
 		return harness.ReportJSON(os.Stdout, suites)
 	}
 	return harness.Report(os.Stdout, suites)
+}
+
+func cmdInit(args []string) int {
+	fs := flag.NewFlagSet("init", flag.ExitOnError)
+	dir := fs.String("dir", ".", "where to write the project")
+	force := fs.Bool("force", false, "overwrite files that already exist")
+	fs.Parse(args)
+
+	name := "query2rank"
+	if fs.NArg() > 0 {
+		name = fs.Arg(0)
+	}
+	written, err := preset.Scaffold(name, *dir, *force)
+	if err != nil {
+		return fail(err)
+	}
+	fmt.Printf("wrote %d files for the %s preset\n", len(written), name)
+	for _, f := range written {
+		fmt.Println("  " + f)
+	}
+	fmt.Print("\nnext: mlv-eval run\n")
+	return 0
 }
 
 // cmdMock is the stand in target the scaffolds point at, so a fresh project
