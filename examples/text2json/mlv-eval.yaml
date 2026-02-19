@@ -1,0 +1,13 @@
+# Point this at your own extractor by setting MLV_TARGET in .env.
+target:
+  # swap for   http: ${MLV_TARGET}   once your own service is up
+  command: mlv-eval mock text2json
+
+suites:
+  - name: text2json
+    type: text2json
+    dataset: cases.jsonl
+    schema: schema.json
+    gate:
+      schema: 1.00
+      fields: 0.75

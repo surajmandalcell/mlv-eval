@@ -1,0 +1,6 @@
+{"input": {"image": "imgs/shelf_01.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [24, 40, 104, 190]}, {"label": "milk carton", "bbox": [140, 60, 196, 200]}]}}
+{"input": {"image": "imgs/shelf_02.png"}, "expected": {"items": [{"label": "milk carton", "bbox": [60, 30, 118, 176]}]}}
+{"input": {"image": "imgs/shelf_03.png"}, "expected": {"items": [{"label": "apple", "bbox": [90, 96, 150, 156]}, {"label": "cereal box", "bbox": [180, 44, 262, 194]}]}}
+{"input": {"image": "imgs/shelf_04.png"}, "expected": {"items": [{"label": "apple", "bbox": [40, 60, 96, 116]}, {"label": "apple", "bbox": [150, 130, 206, 186]}]}}
+{"input": {"image": "imgs/shelf_05.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [110, 20, 190, 170]}]}}
+{"input": {"image": "imgs/shelf_06.png"}, "expected": {"items": [{"label": "milk carton", "bbox": [30, 70, 88, 210]}, {"label": "apple", "bbox": [130, 150, 186, 206]}, {"label": "cereal box", "bbox": [210, 30, 290, 180]}]}}
