@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/surajmandalcell/mlv-eval/internal/harness"
@@ -25,6 +26,7 @@ flags:
   -timeout d      per-case timeout (default 30s)
   -retries n      retries per failing case
   -json           write the report as json, for CI
+  -suite name     run one suite instead of all of them
 `
 
 func main() {
@@ -54,6 +56,7 @@ func cmdRun(args []string) int {
 	timeout := fs.Duration("timeout", 30*time.Second, "per-case timeout")
 	retries := fs.Int("retries", 0, "retries per failing case")
 	asJSON := fs.Bool("json", false, "write the report as json")
+	only := fs.String("suite", "", "run one suite by name")
 	fs.Parse(args)
 
 	cfg, err := harness.Load(*path)
@@ -68,6 +71,9 @@ func cmdRun(args []string) int {
 
 	var suites []harness.SuiteResult
 	for _, suite := range cfg.Suites {
+		if *only != "" && suite.Name != *only {
+			continue
+		}
 		cases, err := harness.LoadDataset(cfg.DatasetPath(suite))
 		if err != nil {
 			return fail(err)
@@ -80,6 +86,9 @@ func cmdRun(args []string) int {
 		results := harness.Run(context.Background(), caller, cases, opt)
 		harness.ScoreAll(results, scorers)
 		suites = append(suites, harness.Summarize(suite, scorers, results, time.Since(start)))
+	}
+	if len(suites) == 0 {
+		return fail(fmt.Errorf("no suite named %q, config has: %s", *only, strings.Join(cfg.SuiteNames(), ", ")))
 	}
 	if *asJSON {
 		return harness.ReportJSON(os.Stdout, suites)

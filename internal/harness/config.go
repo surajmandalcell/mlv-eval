@@ -101,3 +101,12 @@ func (c *Config) DatasetPath(s Suite) string {
 	}
 	return filepath.Join(c.Dir, s.Dataset)
 }
+
+// SuiteNames is used to make a mistyped -suite flag say what was available.
+func (c *Config) SuiteNames() []string {
+	out := make([]string, 0, len(c.Suites))
+	for _, s := range c.Suites {
+		out = append(out, s.Name)
+	}
+	return out
+}
