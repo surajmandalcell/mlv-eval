@@ -39,7 +39,9 @@ func LoadDotenv(dir string) error {
 		key = strings.TrimSpace(key)
 		val = strings.Trim(strings.TrimSpace(val), `"'`)
 		if _, set := os.LookupEnv(key); !set {
-			os.Setenv(key, val)
+			if err := os.Setenv(key, val); err != nil {
+				return err
+			}
 		}
 	}
 	return sc.Err()

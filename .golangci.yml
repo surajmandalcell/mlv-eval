@@ -10,6 +10,13 @@ linters:
     - misspell
     - revive
 
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
+    presets:
+      - std-error-handling
+
   settings:
     revive:
       rules:

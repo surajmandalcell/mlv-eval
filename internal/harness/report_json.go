@@ -72,7 +72,9 @@ func ReportJSON(w io.Writer, suites []SuiteResult) int {
 	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	enc.Encode(rep)
+	if err := enc.Encode(rep); err != nil {
+		return 2
+	}
 	if rep.Pass {
 		return 0
 	}

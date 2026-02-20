@@ -57,7 +57,9 @@ func cmdRun(args []string) int {
 	retries := fs.Int("retries", 0, "retries per failing case")
 	asJSON := fs.Bool("json", false, "write the report as json")
 	only := fs.String("suite", "", "run one suite by name")
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
 
 	cfg, err := harness.Load(*path)
 	if err != nil {
@@ -100,7 +102,9 @@ func cmdInit(args []string) int {
 	fs := flag.NewFlagSet("init", flag.ExitOnError)
 	dir := fs.String("dir", ".", "where to write the project")
 	force := fs.Bool("force", false, "overwrite files that already exist")
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
 
 	name := "query2rank"
 	if fs.NArg() > 0 {
