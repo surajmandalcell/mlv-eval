@@ -13,12 +13,19 @@ import (
 	"github.com/surajmandalcell/mlv-eval/internal/preset"
 )
 
+// set by goreleaser at build time
+var (
+	version = "dev"
+	commit  = "none"
+)
+
 const usage = `mlv-eval - CI-gated eval harness for any AI system
 
 usage:
   mlv-eval init [preset]   write a runnable example project here
   mlv-eval run [flags]
   mlv-eval mock <preset>   stand in target used by the bundled examples
+  mlv-eval version
 
 flags:
   -c string       config file (default "mlv-eval.yaml")
@@ -41,6 +48,8 @@ func main() {
 		os.Exit(cmdInit(os.Args[2:]))
 	case "mock":
 		os.Exit(cmdMock(os.Args[2:]))
+	case "version", "-v", "--version":
+		fmt.Printf("mlv-eval %s (%s)\n", version, commit)
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:
