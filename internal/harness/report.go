@@ -69,23 +69,34 @@ func printSuite(w io.Writer, c palette, s SuiteResult) {
 
 func printFailures(w io.Writer, c palette, s SuiteResult) {
 	type failure struct {
-		id, text string
-		score    float64
+		id, metric, text string
+		score            float64
 	}
 	var failures []failure
 	for _, r := range s.Cases {
 		if r.Err != nil {
-			failures = append(failures, failure{r.Case.ID, r.Err.Error(), -1})
+			failures = append(failures, failure{r.Case.ID, "", r.Err.Error(), -1})
 			continue
 		}
-		for name, reason := range r.Reasons {
-			failures = append(failures, failure{r.Case.ID, name + ": " + reason, r.Scores[name]})
+		for _, name := range sortedKeys(r.Reasons) {
+			failures = append(failures, failure{r.Case.ID, name, name + ": " + r.Reasons[name], r.Scores[name]})
 		}
 	}
 	if len(failures) == 0 {
 		return
 	}
-	sort.SliceStable(failures, func(i, j int) bool { return failures[i].score < failures[j].score })
+	// Worst first, then by case and metric. Map order would otherwise reshuffle
+	// the log on every run and make ci output impossible to diff.
+	sort.Slice(failures, func(i, j int) bool {
+		a, b := failures[i], failures[j]
+		if a.score != b.score {
+			return a.score < b.score
+		}
+		if a.id != b.id {
+			return a.id < b.id
+		}
+		return a.metric < b.metric
+	})
 
 	shown := min(len(failures), maxFailureLines)
 	for _, f := range failures[:shown] {
@@ -95,6 +106,15 @@ func printFailures(w io.Writer, c palette, s SuiteResult) {
 		fmt.Fprintf(w, "  %s...and %d more%s\n", c.dim, rest, c.reset)
 	}
 	fmt.Fprintln(w)
+}
+
+func sortedKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func trim(s string, n int) string {
