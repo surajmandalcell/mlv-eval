@@ -3,3 +3,4 @@
 .env
 data/private/
 results.db
+.private-terms

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+./scripts/check-private-terms.sh
+command -v gitleaks >/dev/null && gitleaks protect --staged --redact --config .gitleaks.toml

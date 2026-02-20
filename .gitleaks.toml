@@ -1,0 +1,16 @@
+# Secret scanning for this repo. Runs in ci and from the pre-commit hook.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mlv-env-value"
+description = "a filled in value in .env.example"
+regex = '''(?i)^\s*MLV_[A-Z_]+\s*=\s*\S+'''
+path = '''\.env\.example$'''
+
+[allowlist]
+description = "bundled demo data is synthetic and public by design"
+paths = [
+  '''examples/.*''',
+  '''.*_test\.go$''',
+]
