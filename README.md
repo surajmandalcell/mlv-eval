@@ -1,6 +1,140 @@
 # mlv-eval
 
-CI-gated eval harness for any AI system. Golden datasets in, pass or fail out,
-with per-case tracing. One Go binary, no SDK.
+**CI-gated eval harness for any AI system.** Golden datasets in, pass or fail
+out, with per-case tracing. One Go binary, no SDK.
 
-Work in progress.
+Your system is a black box behind an HTTP endpoint or a shell command. Write
+your cases as JSONL, set a gate, and let CI hold the line.
+
+## Install
+
+```sh
+go install github.com/surajmandalcell/mlv-eval/cmd/mlv-eval@latest
+```
+
+Or download a binary from [releases](https://github.com/surajmandalcell/mlv-eval/releases).
+
+## Quickstart
+
+```sh
+mlv-eval init image2meta   # writes a runnable project, images and all
+mlv-eval run               # scores it and sets the exit code
+```
+
+That runs green with no model and no network: the scaffold points at a bundled
+mock. Swap the target for your own service when you are ready.
+
+```
+image2meta     schema     1.000  gate 1.00  OK
+               fields     1.000  gate 0.90  OK
+               iou        1.000  gate 0.85  OK
+               6 cases, 0 errors, 22ms
+
+GATE PASS
+```
+
+## Configure
+
+Everything is two files. A config:
+
+```yaml
+target: ${MLV_TARGET}          # or:  target: {command: ./my-agent}
+
+suites:
+  - name: search
+    dataset: cases.jsonl
+    scorers: [hit@5, mrr]
+    gate: { hit@5: 0.85, mrr: 0.65 }
+```
+
+And a dataset, one case per line:
+
+```jsonl
+{"input": {"q": "oat milk"}, "expected": {"ids": ["p_101", "p_102"]}}
+{"input": {"image": "imgs/shelf_01.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [24, 40, 104, 190]}]}}
+```
+
+`${MLV_TARGET}` is read from `.env`, which is gitignored. Endpoints and keys
+stay out of the repo; `.env.example` shows what to set.
+
+## Presets
+
+A preset is bundled defaults: the case shape a task expects and the scorers that
+suit it. Nothing is required to use one.
+
+| Preset | Case shape | Default scorers |
+| --- | --- | --- |
+| `image2meta` | image in, labelled items with boxes out | `schema`, `fields`, `iou` |
+| `query2rank` | query in, ranked ids out | `hit@5`, `mrr` |
+| `text2json` | loose text in, structured fields out | `schema`, `fields`, `fuzzy` |
+
+## Scorers
+
+| Scorer | Scores |
+| --- | --- |
+| `exact` | every expected key deep-equals the output |
+| `fuzzy` | string similarity, for wording that drifts |
+| `fields` | share of expected leaf values the output got right |
+| `schema` | output validates against a JSON Schema |
+| `hit@k` | any expected id lands in the top k |
+| `mrr` | reciprocal rank of the first correct result |
+| `iou` | detection boxes, greedily matched, false positives counted |
+
+## Bring your own scorer
+
+Any executable is a scorer. It reads one case on stdin and prints a verdict on
+stdout. That is the whole plugin API.
+
+```python
+#!/usr/bin/env python3
+import json, sys
+case = json.load(sys.stdin)
+ok = case["output"]["total"] == case["expected"]["total"]
+print(json.dumps({"score": 1.0 if ok else 0.0, "pass": ok,
+                  "reason": "" if ok else "total mismatch"}))
+```
+
+```yaml
+scorers: [schema, ./scorers/total.py]
+```
+
+## In CI
+
+`run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
+error. That is all a pipeline needs.
+
+```yaml
+- run: mlv-eval run
+```
+
+Add `-json` to get the report as JSON for a PR comment or an archive.
+
+## Keeping private data out
+
+The harness is public. Your data does not have to be.
+
+- `.env` holds targets and keys, and is gitignored. `.env.example` is committed.
+- `data/private/` is gitignored. Point datasets there.
+- `make hooks` installs a pre-commit hook that runs gitleaks and blocks any
+  term listed in `.private-terms`, a file that is itself never committed.
+
+## Commands
+
+```
+mlv-eval init [preset]   write a runnable example project here
+mlv-eval run [flags]     score every suite and set the exit code
+mlv-eval mock <preset>   stand in target used by the bundled examples
+mlv-eval version
+```
+
+`run` flags: `-c` config path, `-suite` one suite, `-json` json report,
+`-concurrency`, `-timeout`, `-retries`.
+
+## Status
+
+v0.1. Tracing (`mlv-eval ui`, per-case OTLP waterfall) and `mlv-eval diff` are
+next. See the [milestones](https://github.com/surajmandalcell/mlv-eval/milestones).
+
+## License
+
+MIT
