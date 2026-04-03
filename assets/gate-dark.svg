@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300" role="img" aria-label="How the gate works. Each suite's scores are compared against the configured thresholds. When every score meets its gate the run is OK and exits 0. When any score falls below its gate the run is a GATE FAIL and exits 1. A config or runtime error exits 2.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#e6edf3"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#3fb950"/>
+    </marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#f0883e"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#8d96a0"/>
+    </marker>
+  </defs>
+  <rect width="860" height="300" fill="#0d1117"/>
+
+  <g fill="none" stroke="#e6edf3" stroke-width="1.5">
+    <rect x="20" y="74" width="210" height="64" rx="8"/>
+    <rect x="20" y="162" width="210" height="64" rx="8"/>
+  </g>
+  <rect x="286" y="112" width="236" height="76" rx="8" fill="none" stroke="#f0883e" stroke-width="2.5"/>
+  <rect x="578" y="38" width="262" height="60" rx="8" fill="none" stroke="#3fb950" stroke-width="1.5"/>
+  <rect x="578" y="120" width="262" height="60" rx="8" fill="none" stroke="#f0883e" stroke-width="1.5"/>
+  <rect x="578" y="202" width="262" height="60" rx="8" fill="none" stroke="#8d96a0" stroke-width="1.5"/>
+
+  <g stroke="#e6edf3" stroke-width="1.5" fill="none">
+    <path d="M230,106 L258,106 L258,150"/>
+    <path d="M230,194 L258,194 L258,150"/>
+    <line x1="258" y1="150" x2="278" y2="150" marker-end="url(#arrow)"/>
+    <line x1="522" y1="150" x2="550" y2="150"/>
+  </g>
+  <path d="M550,150 L550,68 L570,68" fill="none" stroke="#3fb950" stroke-width="1.5" marker-end="url(#arrowGreen)"/>
+  <line x1="550" y1="150" x2="570" y2="150" stroke="#f0883e" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+  <path d="M550,150 L550,232 L570,232" fill="none" stroke="#8d96a0" stroke-width="1.5" marker-end="url(#arrowMuted)"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" fill="#e6edf3">
+    <text x="125" y="100" font-size="13" font-weight="700">suite scores</text>
+    <text x="125" y="119" font-size="11" fill="#8d96a0">schema 1.00 · fields 0.88</text>
+    <text x="125" y="188" font-size="13" font-weight="700">gate thresholds</text>
+    <text x="125" y="207" font-size="11" fill="#8d96a0">schema 1.00 · fields 0.90</text>
+
+    <text x="404" y="144" font-size="13" font-weight="700" fill="#f0883e">gate check</text>
+    <text x="404" y="164" font-size="11" fill="#8d96a0">is every score &gt;= its gate?</text>
+
+    <text x="709" y="62" font-size="13" font-weight="700" fill="#3fb950">OK · exit 0</text>
+    <text x="709" y="81" font-size="11" fill="#8d96a0">every score met its gate</text>
+    <text x="709" y="144" font-size="13" font-weight="700" fill="#f0883e">GATE FAIL · exit 1</text>
+    <text x="709" y="163" font-size="11" fill="#8d96a0">a score fell below its gate</text>
+    <text x="709" y="226" font-size="13" font-weight="700" fill="#8d96a0">ERROR · exit 2</text>
+    <text x="709" y="245" font-size="11" fill="#8d96a0">bad config or a run failure</text>
+  </g>
+</svg>

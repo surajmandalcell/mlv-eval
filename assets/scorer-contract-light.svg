@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 292" width="860" height="292" role="img" aria-label="The custom scorer contract. Any executable is a scorer. mlv-eval writes one case as a json object on the scorer's stdin, the scorer prints one verdict json object with score, pass and reason on stdout, and that verdict goes back into the report.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#1f2328"/>
+    </marker>
+  </defs>
+  <rect width="860" height="292" fill="#ffffff"/>
+
+  <rect x="24" y="44" width="150" height="64" rx="8" fill="none" stroke="#bc4c00" stroke-width="2.5"/>
+  <g fill="none" stroke="#1f2328" stroke-width="1.5">
+    <rect x="230" y="36" width="400" height="80" rx="8"/>
+    <rect x="686" y="44" width="150" height="64" rx="8"/>
+    <rect x="230" y="176" width="400" height="80" rx="8"/>
+    <rect x="24" y="184" width="150" height="64" rx="8"/>
+  </g>
+
+  <g stroke="#1f2328" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <line x1="174" y1="76" x2="222" y2="76"/>
+    <line x1="630" y1="76" x2="678" y2="76"/>
+    <path d="M761,108 L761,216 L638,216"/>
+    <line x1="230" y1="216" x2="182" y2="216"/>
+  </g>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" fill="#1f2328">
+    <text x="99" y="70" font-size="13" font-weight="700" fill="#bc4c00">mlv-eval</text>
+    <text x="99" y="89" font-size="11" fill="#656d76">for each case</text>
+    <text x="761" y="70" font-size="13" font-weight="700">your scorer</text>
+    <text x="761" y="89" font-size="11" fill="#656d76">./scorers/total.py</text>
+    <text x="99" y="210" font-size="13" font-weight="700">report</text>
+    <text x="99" y="229" font-size="11" fill="#656d76">and exit code</text>
+
+    <text x="430" y="64" font-size="11" fill="#656d76">one case json on stdin</text>
+    <text xml:space="preserve" x="430" y="92" font-size="13">{"input": {...}, "expected": {...}}</text>
+    <text x="430" y="204" font-size="11" fill="#656d76">one verdict json on stdout</text>
+    <text xml:space="preserve" x="430" y="232" font-size="13">{"score": 1.0, "pass": <tspan fill="#1a7f37">true</tspan>, "reason": ""}</text>
+  </g>
+</svg>

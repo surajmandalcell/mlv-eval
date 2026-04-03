@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300" role="img" aria-label="mlv-eval reads cases from a jsonl file, sends each one to your system over http or stdin, scores the output and sets the exit code. Your system can send otlp spans back so each case carries its own trace.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#1f2328"/>
+    </marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#bc4c00"/>
+    </marker>
+  </defs>
+  <rect width="860" height="300" fill="#ffffff"/>
+  <g fill="none" stroke="#1f2328" stroke-width="1.5">
+    <rect x="20" y="76" width="180" height="80" rx="8"/>
+    <rect x="660" y="76" width="180" height="80" rx="8"/>
+    <rect x="330" y="216" width="200" height="60" rx="8"/>
+  </g>
+  <rect x="330" y="76" width="200" height="80" rx="8" fill="none" stroke="#bc4c00" stroke-width="2.5"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" fill="#1f2328">
+    <text x="110" y="109" font-size="13" font-weight="700">cases.jsonl</text>
+    <text x="110" y="131" font-size="11" fill="#656d76">text or image inputs</text>
+    <text x="430" y="109" font-size="13" font-weight="700" fill="#bc4c00">mlv-eval run</text>
+    <text x="430" y="131" font-size="11" fill="#656d76">scores each case</text>
+    <text x="750" y="109" font-size="13" font-weight="700">your system</text>
+    <text x="750" y="131" font-size="11" fill="#656d76">http or command</text>
+    <text x="430" y="244" font-size="13" font-weight="700">report + exit code</text>
+    <text x="430" y="263" font-size="11" fill="#656d76">0 pass · 1 gate fail</text>
+  </g>
+  <g stroke="#1f2328" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <line x1="200" y1="116" x2="322" y2="116"/>
+    <line x1="530" y1="101" x2="652" y2="101"/>
+    <line x1="660" y1="136" x2="538" y2="136"/>
+    <path d="M750,156 L750,246 L538,246" stroke-dasharray="5 5"/>
+  </g>
+  <line x1="430" y1="156" x2="430" y2="208" stroke="#bc4c00" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#656d76" text-anchor="middle">
+    <text x="261" y="106">each case</text>
+    <text x="591" y="91">POST / stdin</text>
+    <text x="591" y="154">output</text>
+    <text x="652" y="238">OTLP spans · optional</text>
+  </g>
+</svg>

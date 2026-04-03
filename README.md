@@ -6,6 +6,11 @@ out, with per-case tracing. One Go binary, no SDK.
 Your system is a black box behind an HTTP endpoint or a shell command. Write
 your cases as JSONL, set a gate, and let CI hold the line.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
+  <img alt="cases.jsonl feeds mlv-eval run, which calls your system over http or stdin and turns the answers into a report and an exit code" src="assets/how-it-works-light.svg">
+</picture>
+
 ## Install
 
 ```sh
@@ -62,6 +67,11 @@ stay out of the repo; `.env.example` shows what to set.
 A preset is bundled defaults: the case shape a task expects and the scorers that
 suit it. Nothing is required to use one.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/presets-dark.svg">
+  <img alt="the three presets side by side: image2meta turns an image into labelled items with boxes, query2rank turns a query into ranked ids, text2json turns loose text into structured fields, each with its own default scorers" src="assets/presets-light.svg">
+</picture>
+
 | Preset | Case shape | Default scorers |
 | --- | --- | --- |
 | `image2meta` | image in, labelled items with boxes out | `schema`, `fields`, `iou` |
@@ -85,6 +95,11 @@ suit it. Nothing is required to use one.
 Any executable is a scorer. It reads one case on stdin and prints a verdict on
 stdout. That is the whole plugin API.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/scorer-contract-dark.svg">
+  <img alt="mlv-eval writes one case as JSON on the scorer's stdin, the scorer prints one verdict JSON object with score, pass and reason on stdout, and that verdict goes back into the report" src="assets/scorer-contract-light.svg">
+</picture>
+
 ```python
 #!/usr/bin/env python3
 import json, sys
@@ -102,6 +117,11 @@ scorers: [schema, ./scorers/total.py]
 
 `run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
 error. That is all a pipeline needs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/gate-dark.svg">
+  <img alt="each suite's scores are compared against the configured thresholds: every score at or above its gate exits 0, any score below its gate exits 1, and a config or runtime error exits 2" src="assets/gate-light.svg">
+</picture>
 
 ```yaml
 - run: mlv-eval run
