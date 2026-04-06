@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 378" width="700" height="378" role="img" aria-label="terminal session: mlv-eval init image2meta writes a project, then mlv-eval run scores it and prints GATE PASS">
+  <rect width="700" height="378" rx="10" fill="#0d1117" stroke="#30363d"/>
+  <line x1="0" y1="46" x2="700" y2="46" stroke="#30363d"/>
+  <circle cx="26" cy="26" r="6" fill="#ff5f57"/><circle cx="46" cy="26" r="6" fill="#febc2e"/><circle cx="66" cy="26" r="6" fill="#28c840"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
+    <text x="26" y="62" fill="#f0883e" font-weight="700">$ mlv-eval init image2meta</text><text x="26" y="83" fill="#e6edf3">wrote 10 files for the image2meta preset</text><text x="26" y="104" fill="#8d96a0">  mlv-eval.yaml   cases.jsonl   schema.json</text><text x="26" y="125" fill="#8d96a0">  .env.example    .gitignore    imgs/shelf_01.png ...</text><text x="26" y="167" fill="#8d96a0">next: mlv-eval run</text><text x="26" y="209" fill="#f0883e" font-weight="700">$ mlv-eval run</text><text x="26" y="230" fill="#e6edf3">image2meta     schema     1.000  gate 1.00  <tspan fill="#3fb950" font-weight="700">OK</tspan></text><text x="26" y="251" fill="#e6edf3">               fields     1.000  gate 0.90  <tspan fill="#3fb950" font-weight="700">OK</tspan></text><text x="26" y="272" fill="#e6edf3">               iou        1.000  gate 0.85  <tspan fill="#3fb950" font-weight="700">OK</tspan></text><text x="26" y="293" fill="#8d96a0">               6 cases, 0 errors, 22ms</text><text x="26" y="335" fill="#3fb950" font-weight="700">GATE PASS</text>
+  </g>
+</svg>

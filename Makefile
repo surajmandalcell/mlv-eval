@@ -1,4 +1,4 @@
-.PHONY: test lint hooks demo
+.PHONY: test lint hooks demo demo-gif
 
 test:
 	go test ./... -race -count=1
@@ -15,3 +15,6 @@ hooks:
 demo:
 	go install ./cmd/mlv-eval
 	@for dir in examples/*/; do echo "== $$dir"; (cd $$dir && mlv-eval run); done
+
+demo-gif:
+	vhs assets/demo.tape

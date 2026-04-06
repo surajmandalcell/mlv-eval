@@ -29,14 +29,10 @@ mlv-eval run               # scores it and sets the exit code
 That runs green with no model and no network: the scaffold points at a bundled
 mock. Swap the target for your own service when you are ready.
 
-```
-image2meta     schema     1.000  gate 1.00  OK
-               fields     1.000  gate 0.90  OK
-               iou        1.000  gate 0.85  OK
-               6 cases, 0 errors, 22ms
-
-GATE PASS
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
+  <img alt="terminal: mlv-eval init image2meta writes a project, then mlv-eval run scores it and prints GATE PASS" src="assets/demo-light.svg">
+</picture>
 
 ## Configure
 
