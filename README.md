@@ -1,5 +1,11 @@
 # mlv-eval
 
+[![ci](https://github.com/surajmandalcell/mlv-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/surajmandalcell/mlv-eval/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/surajmandalcell/mlv-eval?color=bc4c00)](https://github.com/surajmandalcell/mlv-eval/releases)
+[![go reference](https://pkg.go.dev/badge/github.com/surajmandalcell/mlv-eval.svg)](https://pkg.go.dev/github.com/surajmandalcell/mlv-eval)
+[![go report](https://goreportcard.com/badge/github.com/surajmandalcell/mlv-eval)](https://goreportcard.com/report/github.com/surajmandalcell/mlv-eval)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **CI-gated eval harness for any AI system.** Golden datasets in, pass or fail
 out, with per-case tracing. One Go binary, no SDK.
 
@@ -145,6 +151,21 @@ mlv-eval version
 
 `run` flags: `-c` config path, `-suite` one suite, `-json` json report,
 `-concurrency`, `-timeout`, `-retries`.
+
+## Compared to
+
+| | mlv-eval | promptfoo | deepeval |
+| --- | --- | --- | --- |
+| Install | one binary | node | python |
+| Your system | any http endpoint or command | js/python providers | python |
+| Custom scorer | any executable | js/python | python class |
+| Per-case tracing | yes (v0.2) | no | yes, hosted |
+| LLM-as-judge | no | yes | yes |
+| Prompt management | no | yes | no |
+
+Reach for promptfoo or deepeval when you want a judge model and prompt
+management inside one language. Reach for this when your system is not in that
+language, or when you only want a gate in CI.
 
 ## Status
 
