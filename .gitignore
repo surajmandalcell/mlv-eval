@@ -4,3 +4,4 @@
 data/private/
 results.db
 .private-terms
+.DS_Store
