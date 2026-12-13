@@ -6,16 +6,30 @@
 [![go report](https://goreportcard.com/badge/github.com/surajmandalcell/mlv-eval)](https://goreportcard.com/report/github.com/surajmandalcell/mlv-eval)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**CI-gated eval harness for any AI system.** Golden datasets in, pass or fail
-out. Every call carries its case id (the `X-Mlv-Case` header, or `MLV_CASE`
-for commands), so your own logs line up with the report. One Go binary, no SDK.
+**mlv-eval tests the quality of an AI system and gives a pass or fail result
+that a CI pipeline can act on.**
 
-Your system is a black box behind an HTTP endpoint or a shell command. Write
-your cases as JSONL, set a gate, and let CI hold the line.
+An evaluation ("eval") measures how often an AI system gives the right answer.
+mlv-eval runs this measurement as a test step in CI (continuous integration,
+the automated checks that run on every code change). You give it a golden
+dataset: a list of test cases, where each case has an input and the answer
+that you know is correct. mlv-eval sends each input to your system, compares
+each answer with the correct one, and calculates scores. If a score is below
+the minimum that you set, the run fails, so the change cannot pass CI.
+
+mlv-eval does not need to know how your system works inside. Your system only
+has to accept a request over HTTP, or as a shell command that reads from
+standard input (stdin). You do not need to add a library (SDK) to your system.
+mlv-eval is one Go binary.
+
+Each call to your system carries the id of the test case. An HTTP request gets
+it in the `X-Mlv-Case` header, and a command gets it in the `MLV_CASE`
+environment variable. Your system can write this id in its own logs, so you can
+find the log lines that belong to a failed case in the report.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
-  <img alt="cases.jsonl feeds mlv-eval run, which calls your system over http or stdin and turns the answers into a report and an exit code" src="assets/how-it-works-light.svg">
+  <img alt="mlv-eval reads the test cases from cases.jsonl, sends each input to your system over HTTP or on stdin, scores the answers, and writes a report and an exit code" src="assets/how-it-works-light.svg">
 </picture>
 
 ## Install
@@ -24,7 +38,8 @@ your cases as JSONL, set a gate, and let CI hold the line.
 go install github.com/surajmandalcell/mlv-eval/cmd/mlv-eval@latest
 ```
 
-Or download a binary from [releases](https://github.com/surajmandalcell/mlv-eval/releases).
+You can also download a ready-made binary from the
+[releases](https://github.com/surajmandalcell/mlv-eval/releases) page.
 
 ## Quickstart
 
@@ -33,17 +48,25 @@ mlv-eval init image2meta   # writes a runnable project, images and all
 mlv-eval run               # scores it and sets the exit code
 ```
 
-That runs green with no model and no network: the scaffold points at a bundled
-mock. Swap the target for your own service when you are ready.
+The first command creates a complete example project in the current folder,
+including its test images. The second command runs the tests and reports the
+scores.
+
+This example passes without a model and without a network connection, because
+the project points at a mock: a small fake system, built into mlv-eval, that
+returns fixed answers. When you want to test your own service, change the
+`target` in the config file to point at it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
-  <img alt="terminal: mlv-eval init image2meta writes a project, then mlv-eval run scores it and prints GATE PASS" src="assets/demo-light.svg">
+  <img alt="terminal session: mlv-eval init image2meta writes an example project, then mlv-eval run scores it and prints GATE PASS" src="assets/demo-light.svg">
 </picture>
 
 ## Configure
 
-Everything is two files. A config:
+A project needs two files: a config file and a dataset.
+
+The config file (YAML) says which system to test and how to score it:
 
 ```yaml
 target: ${MLV_TARGET}          # or:  target: {command: ./my-agent}
@@ -55,62 +78,91 @@ suites:
     gate: { hit@5: 0.85, mrr: 0.65 }
 ```
 
-And a dataset, one case per line:
+- `target` is the system under test: an HTTP endpoint, or a command that
+  mlv-eval runs once for each case.
+- A suite is a named group of tests. It has one dataset and a list of
+  scorers. A scorer is a rule that compares the answer with the correct answer
+  and gives a score from 0 to 1. The available scorers are listed in
+  [Scorers](#scorers).
+- `gate` sets the minimum average score for each scorer. In this example,
+  the suite fails when the average `hit@5` score is below 0.85 or the average
+  `mrr` score is below 0.65.
+
+The dataset is a JSONL file (JSON Lines): a text file with one JSON object on
+each line. Each line is one test case:
 
 ```jsonl
 {"input": {"q": "oat milk"}, "expected": {"ids": ["p_101", "p_102"]}}
 {"input": {"image": "imgs/shelf_01.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [24, 40, 104, 190]}]}}
 ```
 
-Every case needs a non-empty `expected`, unless the suite only runs scorers
-that need none (`schema`, or your own executable scorer). A case with no
-`expected` fails the load instead of scoring as a pass. In the scorers, an
-empty `expected` only matches an empty output, and an empty list such as
-`"items": []` is a value that must match.
+`input` is what mlv-eval sends to your system. `expected` is the correct
+answer.
 
-`${MLV_TARGET}` is read from `.env`, which is gitignored. Endpoints and keys
-stay out of the repo; `.env.example` shows what to set.
+Rules for `expected`:
+
+- Every case must have a non-empty `expected`. The only exception is a suite
+  that uses only scorers that do not need a correct answer: `schema`, or your
+  own executable scorer.
+- If a case has no `expected` and the suite needs one, mlv-eval stops with a
+  load error. It does not silently score the case as a pass.
+- The scorers treat an empty value as a real value. An empty `expected`
+  matches only an empty output. An empty list, such as `"items": []`, means
+  "the correct answer is no items", and the output must also have no items.
+
+`${MLV_TARGET}` is a variable. mlv-eval reads its value from the `.env` file.
+Git ignores `.env`, so endpoint addresses and API keys do not get committed to
+the repository. The committed file `.env.example` shows which variables to
+set.
 
 ## Presets
 
-A preset is bundled defaults: the case shape a task expects and the scorers that
-suit it. Nothing is required to use one.
+A preset is a set of defaults for one common type of task: the shape of the
+input and the correct answer, and the scorers that suit that task. You do not
+have to use a preset.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/presets-dark.svg">
-  <img alt="the three presets side by side: image2meta turns an image into labelled items with boxes, query2rank turns a query into ranked ids, text2json turns loose text into structured fields, each with its own default scorers" src="assets/presets-light.svg">
+  <img alt="the three presets side by side: image2meta takes an image and returns labelled items with bounding boxes, query2rank takes a search query and returns ids in ranked order, text2json takes free text and returns structured fields, and each preset has its own default scorers" src="assets/presets-light.svg">
 </picture>
 
-| Preset | Case shape | Default scorers |
+| Preset | What the system does | Default scorers |
 | --- | --- | --- |
-| `image2meta` | image in, labelled items with boxes out | `schema`, `fields`, `iou` |
-| `query2rank` | query in, ranked ids out | `hit@5`, `mrr` |
-| `text2json` | loose text in, structured fields out | `schema`, `fields`, `fuzzy` |
+| `image2meta` | takes an image, returns labelled items with bounding boxes | `schema`, `fields`, `iou` |
+| `query2rank` | takes a search query, returns ids in ranked order | `hit@5`, `mrr` |
+| `text2json` | takes free text, returns structured fields | `schema`, `fields`, `fuzzy` |
 
 ## Scorers
 
-| Scorer | Scores |
-| --- | --- |
-| `exact` | every expected key deep-equals the output |
-| `fuzzy` | string similarity, for wording that drifts |
-| `fields` | share of expected leaf values the output got right; list items it adds count as misses |
-| `schema` | output validates against a JSON Schema |
-| `hit@k` | any expected id lands in the top k |
-| `mrr` | reciprocal rank of the first correct result |
-| `iou` | detection boxes, greedily matched, false positives counted |
+Each scorer gives each case a score from 0 to 1. The gate compares the
+average score across all cases in the suite with the minimum you set.
 
-`hit@k` and `mrr` read one list from `expected` and the same key from the
-output. They use the suite's `rank_key` when set, else `ids`, else the first
-list-valued key in alphabetical order.
+| Scorer | What it measures |
+| --- | --- |
+| `exact` | 1 only if every expected key is in the output with exactly the same value. Extra keys in the output are ignored. |
+| `fuzzy` | How similar the strings are, for answers where the wording can change but the meaning does not. |
+| `fields` | The share of expected values (the leaf values in the JSON) that the output got right. Each item that the output adds to a list, beyond the expected items, counts as a miss. |
+| `schema` | 1 if the output is valid against a JSON Schema (a file that describes the required structure and types), else 0. |
+| `hit@k` | 1 if any correct id is in the first k results, else 0. For example, `hit@5` checks the top 5. |
+| `mrr` | Mean reciprocal rank: 1 divided by the position of the first correct result. A correct first result scores 1, a correct second result scores 0.5, a correct third result scores 0.33. |
+| `iou` | Intersection over union: how much the predicted boxes overlap the expected boxes. Boxes are matched greedily (best overlap first), and extra predicted boxes (false positives) lower the score. |
+
+`hit@k` and `mrr` read one list from `expected` and the list with the same key
+from the output. They choose the key in this order:
+
+1. the suite's `rank_key`, if it is set;
+2. else `ids`;
+3. else the first key, in alphabetical order, whose value is a list.
 
 ## Bring your own scorer
 
-Any executable is a scorer. It reads one case on stdin and prints a verdict on
-stdout. That is the whole plugin API.
+You can use any executable program as a scorer. mlv-eval writes one case to
+the program's stdin, and the program prints its result (a verdict) to stdout.
+That is the complete plugin interface.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/scorer-contract-dark.svg">
-  <img alt="mlv-eval writes one case as JSON on the scorer's stdin, the scorer prints one verdict JSON object with score, pass and reason on stdout, and that verdict goes back into the report" src="assets/scorer-contract-light.svg">
+  <img alt="mlv-eval writes one case as JSON to the scorer's stdin, the scorer prints one JSON result with score, pass and reason to stdout, and mlv-eval adds that result to the report" src="assets/scorer-contract-light.svg">
 </picture>
 
 ```python
@@ -126,41 +178,55 @@ print(json.dumps({"score": 1.0 if ok else 0.0, "pass": ok,
 scorers: [schema, ./scorers/total.py]
 ```
 
-- A scorer entry that contains `/` or starts with `.` is a program, resolved
-  relative to the config file. Make it executable.
-- Stdin gets `{"input": ..., "expected": ..., "output": ...}` for one case.
-- Stdout is a number in `[0,1]`, or `{"score": x, "reason": "..."}`. Any
-  `pass` field is ignored: the gate decides what passes.
-- Each run has a 30 second limit. On timeout the scorer and everything it
-  started are killed. A timeout, a non-zero exit or an unreadable answer
-  scores 0, with the problem as the reason.
+- mlv-eval treats a scorer entry as a program if it contains `/` or starts
+  with `.`. The path is relative to the folder of the config file. The file
+  must be executable.
+- stdin receives `{"input": ..., "expected": ..., "output": ...}` for one case.
+- stdout must contain a number from 0 to 1, or `{"score": x, "reason": "..."}`.
+  mlv-eval ignores any `pass` field, because the gate decides what passes.
+- Each run of the scorer has a limit of 30 seconds. On a timeout, mlv-eval
+  stops the scorer and every process that it started. A timeout, a non-zero
+  exit code, or output that mlv-eval cannot read gives a score of 0, and the
+  problem is shown as the reason.
 
 ## In CI
 
-`run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
-error. A case the target could not answer (connection refused, a non-zero
-exit, a timeout) is a runtime error, so it exits `2` whatever the gates say.
-That is all a pipeline needs.
+The exit code of `run` tells the CI pipeline the result:
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | every gate passed |
+| `1` | at least one average score is below its gate |
+| `2` | a config error or a runtime error |
+
+If the target cannot answer a case (for example, the connection is refused,
+the command exits with a non-zero code, or the call times out), mlv-eval
+treats it as a runtime error. The run exits with `2`, even if the scores pass
+their gates. This is because a missing answer is a fault in the setup, not a
+low score. A CI pipeline needs only this exit code.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/gate-dark.svg">
-  <img alt="each suite's scores are compared against the configured thresholds: every score at or above its gate exits 0, any score below its gate exits 1, and a config or runtime error exits 2" src="assets/gate-light.svg">
+  <img alt="each suite's average scores are compared with the minimum scores in the config: if every score is at or above its gate the run exits 0, if any score is below its gate the run exits 1, and a config or runtime error exits 2" src="assets/gate-light.svg">
 </picture>
 
 ```yaml
 - run: mlv-eval run
 ```
 
-Add `-json` to get the report as JSON for a PR comment or an archive.
+Add `-json` to get the report as JSON, for example to post it as a comment on
+a pull request or to keep it as a record.
 
 ## Keeping private data out
 
-The harness is public. Your data does not have to be.
+The tool is public, but your data can stay private.
 
-- `.env` holds targets and keys, and is gitignored. `.env.example` is committed.
-- `data/private/` is gitignored. Point datasets there.
-- `make hooks` installs a pre-commit hook that runs gitleaks and blocks any
-  term listed in `.private-terms`, a file that is itself never committed.
+- `.env` holds targets and keys. Git ignores it. `.env.example` is committed.
+- Git ignores `data/private/`. Put your datasets there.
+- `make hooks` installs a pre-commit hook (a check that runs before each
+  commit). The hook runs gitleaks, a scanner for secrets such as API keys. It
+  also blocks every term that is listed in `.private-terms`. That file itself
+  is never committed.
 
 ## Commands
 
@@ -171,12 +237,20 @@ mlv-eval mock <preset>   stand in target used by the bundled examples
 mlv-eval version
 ```
 
-`run` flags: `-c` config path, `-suite` one suite, `-json` json report,
-`-concurrency`, `-timeout` (per case, for HTTP and command targets alike),
-`-retries` (0 or more).
+Flags for `run`:
 
-A command target that starts with `mlv-eval` runs the binary you invoked, so
-the scaffolds work from a downloaded binary that is not on your PATH.
+| Flag | What it does |
+| --- | --- |
+| `-c` | path of the config file |
+| `-suite` | run only the suite with this name |
+| `-json` | write the report as JSON |
+| `-concurrency` | how many cases to send at the same time |
+| `-timeout` | time limit for each case, for HTTP and command targets |
+| `-retries` | how many times to repeat a call to the target that fails with an error (0 or more) |
+
+If a command target starts with `mlv-eval`, mlv-eval runs the same binary that
+you started. Because of this, the example projects work with a downloaded
+binary that is not on your `PATH`.
 
 ## Compared to
 
@@ -189,14 +263,19 @@ the scaffolds work from a downloaded binary that is not on your PATH.
 | LLM-as-judge | no | yes | yes |
 | Prompt management | no | yes | no |
 
-Reach for promptfoo or deepeval when you want a judge model and prompt
-management inside one language. Reach for this when your system is not in that
-language, or when you only want a gate in CI.
+LLM-as-judge means that a second language model grades the answers.
+
+Use promptfoo or deepeval if you want a judge model and prompt management,
+and your system is written in the language that the tool supports. Use
+mlv-eval if your system is written in a different language, or if you only
+need a pass or fail gate in CI.
 
 ## Status
 
-v0.1. Tracing (`mlv-eval ui`, per-case OTLP waterfall) and `mlv-eval diff` are
-next. See the [milestones](https://github.com/surajmandalcell/mlv-eval/milestones).
+Version 0.1. The next planned features are tracing (`mlv-eval ui`, which will
+show the steps of each case as a timeline from OTLP data, the OpenTelemetry
+trace format) and `mlv-eval diff`. See the
+[milestones](https://github.com/surajmandalcell/mlv-eval/milestones).
 
 ## License
 
