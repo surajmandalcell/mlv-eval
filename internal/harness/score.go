@@ -71,6 +71,16 @@ func BuildScorers(s Suite, dir string) ([]NamedScorer, error) {
 	return out, nil
 }
 
+// NeedsExpected reports whether any of the scorers compares against expected.
+func NeedsExpected(scorers []NamedScorer) bool {
+	for _, s := range scorers {
+		if scorer.NeedsExpected(s.Name) {
+			return true
+		}
+	}
+	return false
+}
+
 // ScoreAll fills in each case's scores. A case the target could not answer
 // scores zero everywhere rather than being dropped, so errors cannot quietly
 // raise the average.

@@ -2,6 +2,7 @@ package scorer
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 )
 
@@ -12,11 +13,11 @@ import (
 // Arrays are compared by position. For detections, where order is not
 // meaningful, score the boxes with IoU instead.
 func Fields(in Input) Result {
+	if r, done := noExpected(in); done {
+		return r
+	}
 	want := map[string]any{}
 	flatten("", in.Expected, want)
-	if len(want) == 0 {
-		return perfect()
-	}
 	got := map[string]any{}
 	flatten("", in.Output, got)
 
@@ -38,13 +39,21 @@ func Fields(in Input) Result {
 }
 
 // flatten walks nested json into dotted leaf paths: items.0.label, total, ...
+// An empty list or object is a leaf of its own, so "no items" is a value that
+// can be right or wrong rather than nothing to check.
 func flatten(prefix string, v any, out map[string]any) {
 	switch t := v.(type) {
 	case map[string]any:
+		if len(t) == 0 && prefix != "" {
+			out[prefix] = t
+		}
 		for k, child := range t {
 			flatten(join(prefix, k), child, out)
 		}
 	case []any:
+		if len(t) == 0 {
+			out[prefix] = t
+		}
 		for i, child := range t {
 			flatten(join(prefix, fmt.Sprint(i)), child, out)
 		}
@@ -66,5 +75,5 @@ func leafEqual(want, got any) bool {
 	if wok && gok {
 		return normalize(ws) == normalize(gs)
 	}
-	return want == got
+	return reflect.DeepEqual(want, got) // empty lists and objects are not comparable with ==
 }

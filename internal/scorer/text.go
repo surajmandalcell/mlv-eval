@@ -10,6 +10,9 @@ import (
 // deep-equals it. Keys the case does not mention are ignored, so a target may
 // return extra fields.
 func Exact(in Input) Result {
+	if r, done := noExpected(in); done {
+		return r
+	}
 	for k, want := range in.Expected {
 		got, ok := in.Output[k]
 		if !ok {
@@ -25,8 +28,8 @@ func Exact(in Input) Result {
 // Fuzzy scores string similarity instead of equality, for fields where wording
 // drifts but meaning does not. It averages over the expected keys.
 func Fuzzy(in Input) Result {
-	if len(in.Expected) == 0 {
-		return perfect()
+	if r, done := noExpected(in); done {
+		return r
 	}
 	total, worstKey, worst := 0.0, "", 1.0
 	for k, want := range in.Expected {

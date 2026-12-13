@@ -88,11 +88,11 @@ func cmdRun(args []string) int {
 		if *only != "" && suite.Name != *only {
 			continue
 		}
-		cases, err := harness.LoadDataset(cfg.DatasetPath(suite))
+		scorers, err := harness.BuildScorers(suite, cfg.Dir)
 		if err != nil {
 			return fail(err)
 		}
-		scorers, err := harness.BuildScorers(suite, cfg.Dir)
+		cases, err := harness.LoadDataset(cfg.DatasetPath(suite), harness.NeedsExpected(scorers))
 		if err != nil {
 			return fail(err)
 		}

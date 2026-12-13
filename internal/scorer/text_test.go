@@ -46,6 +46,38 @@ func TestGetUnknownScorer(t *testing.T) {
 	}
 }
 
+func TestEmptyExpectedDoesNotPassANonEmptyOutput(t *testing.T) {
+	out := map[string]any{"answer": "anything at all"}
+	for name, s := range map[string]Scorer{"exact": Exact, "fuzzy": Fuzzy, "fields": Fields} {
+		for _, want := range []map[string]any{nil, {}} {
+			if r := s(in(want, out)); r.Score != 0 || r.Reason == "" {
+				t.Errorf("%s with expected %v scored %v (%q), want 0 with a reason", name, want, r.Score, r.Reason)
+			}
+		}
+		if r := s(in(map[string]any{}, map[string]any{})); r.Score != 1 {
+			t.Errorf("%s: empty expected and empty output should agree, got %v", name, r.Score)
+		}
+	}
+}
+
+func TestFieldsEmptyListIsAValue(t *testing.T) {
+	r := Fields(in(map[string]any{"tags": []any{}}, map[string]any{"tags": []any{"red", "blue"}}))
+	if r.Score == 1 {
+		t.Fatal("expected no tags, got two, scored 1")
+	}
+	if r := Fields(in(map[string]any{"tags": []any{}}, map[string]any{"tags": []any{}})); r.Score != 1 {
+		t.Fatalf("two empty lists should match, got %v (%s)", r.Score, r.Reason)
+	}
+}
+
+func TestNeedsExpected(t *testing.T) {
+	for name, want := range map[string]bool{"exact": true, "iou": true, "hit@5": true, "schema": false, "./check.py": false} {
+		if got := NeedsExpected(name); got != want {
+			t.Errorf("NeedsExpected(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
 func TestFuzzyHandlesEmptyStrings(t *testing.T) {
 	r := Fuzzy(in(map[string]any{"note": ""}, map[string]any{"note": ""}))
 	if r.Score != 1 {

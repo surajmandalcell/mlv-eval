@@ -61,6 +61,12 @@ And a dataset, one case per line:
 {"input": {"image": "imgs/shelf_01.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [24, 40, 104, 190]}]}}
 ```
 
+Every case needs a non-empty `expected`, unless the suite only runs scorers
+that need none (`schema`, or your own executable scorer). A case with no
+`expected` fails the load instead of scoring as a pass. In the scorers, an
+empty `expected` only matches an empty output, and an empty list such as
+`"items": []` is a value that must match.
+
 `${MLV_TARGET}` is read from `.env`, which is gitignored. Endpoints and keys
 stay out of the repo; `.env.example` shows what to set.
 

@@ -58,6 +58,25 @@ func Get(name string, p Params) (Scorer, error) {
 	return nil, fmt.Errorf("unknown scorer %q", name)
 }
 
+// NeedsExpected reports whether a scorer compares against the case's expected
+// value. Schema checks shape only, and an executable scorer decides for itself.
+func NeedsExpected(name string) bool {
+	return name != "schema" && !IsPath(name)
+}
+
+// noExpected handles a case with an empty or missing expected value: it only
+// matches an empty output. Without this, "every expected key matches" is true
+// of any output at all.
+func noExpected(in Input) (Result, bool) {
+	if len(in.Expected) > 0 {
+		return Result{}, false
+	}
+	if len(in.Output) == 0 {
+		return perfect(), true
+	}
+	return miss("case has no expected value, but the output is not empty"), true
+}
+
 func perfect() Result { return Result{Score: 1} }
 
 func miss(format string, args ...any) Result {
