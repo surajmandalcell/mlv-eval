@@ -9,7 +9,8 @@ suites:
     type: image2meta
     dataset: cases.jsonl
     schema: schema.json
+    # fields compares items by list position, so it is shown but not gated;
+    # iou matches boxes in any order and is the metric to hold the line on
     gate:
       schema: 1.00
-      fields: 0.90
       iou: 0.85

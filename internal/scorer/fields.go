@@ -12,6 +12,10 @@ import (
 //
 // Arrays are compared by position. For detections, where order is not
 // meaningful, score the boxes with IoU instead.
+//
+// Every leaf of a list item the output adds past the expected length counts
+// as a miss, so inventing items costs precision as well as recall. Extra keys
+// in objects are ignored, as in Exact.
 func Fields(in Input) Result {
 	if r, done := noExpected(in); done {
 		return r
@@ -30,12 +34,42 @@ func Fields(in Input) Result {
 			missed = append(missed, path)
 		}
 	}
-	r := Result{Score: float64(hits) / float64(len(want))}
+	extra := extraLeaves(map[string]any(in.Expected), map[string]any(in.Output))
+	r := Result{Score: float64(hits) / float64(len(want)+extra)}
 	if len(missed) > 0 {
 		sort.Strings(missed)
 		r.Reason = fmt.Sprintf("%d/%d fields, first miss: %s", hits, len(want), missed[0])
+	} else if extra > 0 {
+		r.Reason = fmt.Sprintf("%d/%d fields, plus %d extra in added list items", hits, len(want), extra)
 	}
 	return r
+}
+
+// extraLeaves counts the leaves of list items got has beyond want's length.
+func extraLeaves(want, got any) int {
+	switch w := want.(type) {
+	case map[string]any:
+		g, _ := got.(map[string]any)
+		n := 0
+		for k, child := range w {
+			n += extraLeaves(child, g[k])
+		}
+		return n
+	case []any:
+		g, _ := got.([]any)
+		n := 0
+		for i, child := range g {
+			if i < len(w) {
+				n += extraLeaves(w[i], child)
+				continue
+			}
+			leaves := map[string]any{}
+			flatten("x", child, leaves)
+			n += len(leaves)
+		}
+		return n
+	}
+	return 0
 }
 
 // flatten walks nested json into dotted leaf paths: items.0.label, total, ...

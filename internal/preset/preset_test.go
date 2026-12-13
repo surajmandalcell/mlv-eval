@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/surajmandalcell/mlv-eval/examples"
+	"gopkg.in/yaml.v3"
 )
 
 func TestUnknownPreset(t *testing.T) {
@@ -12,6 +13,28 @@ func TestUnknownPreset(t *testing.T) {
 	}
 	if Defaults("nope") != nil {
 		t.Fatal("expected no default scorers")
+	}
+}
+
+func TestImage2metaGatesOnIoUNotFields(t *testing.T) {
+	raw, err := examples.FS.ReadFile("image2meta/mlv-eval.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Suites []struct {
+			Gate map[string]float64 `yaml:"gate"`
+		} `yaml:"suites"`
+	}
+	if err := yaml.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	gate := cfg.Suites[0].Gate
+	if _, ok := gate["fields"]; ok {
+		t.Fatal("fields compares detections by list position, it must not gate image2meta")
+	}
+	if _, ok := gate["iou"]; !ok {
+		t.Fatal("image2meta must gate on iou")
 	}
 }
 

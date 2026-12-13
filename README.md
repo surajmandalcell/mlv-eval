@@ -92,7 +92,7 @@ suit it. Nothing is required to use one.
 | --- | --- |
 | `exact` | every expected key deep-equals the output |
 | `fuzzy` | string similarity, for wording that drifts |
-| `fields` | share of expected leaf values the output got right |
+| `fields` | share of expected leaf values the output got right; list items it adds count as misses |
 | `schema` | output validates against a JSON Schema |
 | `hit@k` | any expected id lands in the top k |
 | `mrr` | reciprocal rank of the first correct result |
