@@ -10,6 +10,9 @@ import (
 // deep-equals it. Keys the case does not mention are ignored, so a target may
 // return extra fields.
 func Exact(in Input) Result {
+	if r, done := noExpected(in); done {
+		return r
+	}
 	for k, want := range in.Expected {
 		got, ok := in.Output[k]
 		if !ok {
@@ -25,8 +28,8 @@ func Exact(in Input) Result {
 // Fuzzy scores string similarity instead of equality, for fields where wording
 // drifts but meaning does not. It averages over the expected keys.
 func Fuzzy(in Input) Result {
-	if len(in.Expected) == 0 {
-		return perfect()
+	if r, done := noExpected(in); done {
+		return r
 	}
 	total, worstKey, worst := 0.0, "", 1.0
 	for k, want := range in.Expected {
@@ -48,8 +51,10 @@ func normalize(s string) string {
 	return strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(s))), " ")
 }
 
-// similarity is 1 minus normalized Levenshtein distance.
-func similarity(a, b string) float64 {
+// similarity is 1 minus normalized Levenshtein distance, over characters
+// rather than bytes so accented and non-latin text is not over-penalised.
+func similarity(sa, sb string) float64 {
+	a, b := []rune(sa), []rune(sb)
 	longest := max(len(a), len(b))
 	if longest == 0 {
 		return 1
@@ -57,7 +62,7 @@ func similarity(a, b string) float64 {
 	return 1 - float64(levenshtein(a, b))/float64(longest)
 }
 
-func levenshtein(a, b string) int {
+func levenshtein(a, b []rune) int {
 	prev := make([]int, len(b)+1)
 	cur := make([]int, len(b)+1)
 	for j := range prev {

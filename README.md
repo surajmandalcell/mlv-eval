@@ -7,7 +7,8 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **CI-gated eval harness for any AI system.** Golden datasets in, pass or fail
-out, with per-case tracing. One Go binary, no SDK.
+out. Every call carries its case id (the `X-Mlv-Case` header, or `MLV_CASE`
+for commands), so your own logs line up with the report. One Go binary, no SDK.
 
 Your system is a black box behind an HTTP endpoint or a shell command. Write
 your cases as JSONL, set a gate, and let CI hold the line.
@@ -61,6 +62,12 @@ And a dataset, one case per line:
 {"input": {"image": "imgs/shelf_01.png"}, "expected": {"items": [{"label": "cereal box", "bbox": [24, 40, 104, 190]}]}}
 ```
 
+Every case needs a non-empty `expected`, unless the suite only runs scorers
+that need none (`schema`, or your own executable scorer). A case with no
+`expected` fails the load instead of scoring as a pass. In the scorers, an
+empty `expected` only matches an empty output, and an empty list such as
+`"items": []` is a value that must match.
+
 `${MLV_TARGET}` is read from `.env`, which is gitignored. Endpoints and keys
 stay out of the repo; `.env.example` shows what to set.
 
@@ -86,11 +93,15 @@ suit it. Nothing is required to use one.
 | --- | --- |
 | `exact` | every expected key deep-equals the output |
 | `fuzzy` | string similarity, for wording that drifts |
-| `fields` | share of expected leaf values the output got right |
+| `fields` | share of expected leaf values the output got right; list items it adds count as misses |
 | `schema` | output validates against a JSON Schema |
 | `hit@k` | any expected id lands in the top k |
 | `mrr` | reciprocal rank of the first correct result |
 | `iou` | detection boxes, greedily matched, false positives counted |
+
+`hit@k` and `mrr` read one list from `expected` and the same key from the
+output. They use the suite's `rank_key` when set, else `ids`, else the first
+list-valued key in alphabetical order.
 
 ## Bring your own scorer
 
@@ -115,10 +126,21 @@ print(json.dumps({"score": 1.0 if ok else 0.0, "pass": ok,
 scorers: [schema, ./scorers/total.py]
 ```
 
+- A scorer entry that contains `/` or starts with `.` is a program, resolved
+  relative to the config file. Make it executable.
+- Stdin gets `{"input": ..., "expected": ..., "output": ...}` for one case.
+- Stdout is a number in `[0,1]`, or `{"score": x, "reason": "..."}`. Any
+  `pass` field is ignored: the gate decides what passes.
+- Each run has a 30 second limit. On timeout the scorer and everything it
+  started are killed. A timeout, a non-zero exit or an unreadable answer
+  scores 0, with the problem as the reason.
+
 ## In CI
 
 `run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
-error. That is all a pipeline needs.
+error. A case the target could not answer (connection refused, a non-zero
+exit, a timeout) is a runtime error, so it exits `2` whatever the gates say.
+That is all a pipeline needs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/gate-dark.svg">
@@ -150,7 +172,11 @@ mlv-eval version
 ```
 
 `run` flags: `-c` config path, `-suite` one suite, `-json` json report,
-`-concurrency`, `-timeout`, `-retries`.
+`-concurrency`, `-timeout` (per case, for HTTP and command targets alike),
+`-retries` (0 or more).
+
+A command target that starts with `mlv-eval` runs the binary you invoked, so
+the scaffolds work from a downloaded binary that is not on your PATH.
 
 ## Compared to
 
@@ -159,7 +185,7 @@ mlv-eval version
 | Install | one binary | node | python |
 | Your system | any http endpoint or command | js/python providers | python |
 | Custom scorer | any executable | js/python | python class |
-| Per-case tracing | yes (v0.2) | no | yes, hosted |
+| Per-case tracing | case id on every call, no trace view yet | no | yes, hosted |
 | LLM-as-judge | no | yes | yes |
 | Prompt management | no | yes | no |
 

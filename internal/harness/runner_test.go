@@ -77,6 +77,15 @@ func TestRunRetriesThenSucceeds(t *testing.T) {
 	}
 }
 
+func TestOptionsRejectNegativeRetries(t *testing.T) {
+	if err := (Options{Retries: -1}).Validate(); err == nil {
+		t.Fatal("expected -retries -1 to be rejected")
+	}
+	if err := (Options{Retries: 0}).Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRunRecordsErrorInsteadOfAborting(t *testing.T) {
 	f := &fakeCaller{delay: 50 * time.Millisecond}
 	got := Run(context.Background(), f, cases(2), Options{Timeout: 5 * time.Millisecond})

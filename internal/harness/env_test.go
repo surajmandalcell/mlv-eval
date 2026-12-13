@@ -30,6 +30,17 @@ func TestExpandEnvLeavesCommentsAlone(t *testing.T) {
 	}
 }
 
+func TestExpandEnvApostropheDoesNotHideAComment(t *testing.T) {
+	line := "name: it's a test  # set ${MLV_UNSET_EXAMPLE} later\n"
+	out, err := expandEnv([]byte(line))
+	if err != nil {
+		t.Fatalf("an apostrophe in a value opened a fake quote: %v", err)
+	}
+	if string(out) != line {
+		t.Fatalf("expanded = %q", out)
+	}
+}
+
 func TestExpandEnvStillSeesQuotedHash(t *testing.T) {
 	t.Setenv("MLV_TARGET", "http://x")
 	out, err := expandEnv([]byte(`a: "# ${MLV_TARGET}"`))

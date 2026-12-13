@@ -36,8 +36,9 @@ func caseID(c Case) string {
 }
 
 // LoadDataset reads a JSONL file, one case per line. Blank lines and # comments
-// are skipped so datasets stay hand-editable.
-func LoadDataset(path string) ([]Case, error) {
+// are skipped so datasets stay hand-editable. With needExpected, a case without
+// a non-empty "expected" is an error: there is nothing to score it against.
+func LoadDataset(path string, needExpected bool) ([]Case, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -58,6 +59,9 @@ func LoadDataset(path string) ([]Case, error) {
 		}
 		if len(c.Input) == 0 {
 			return nil, fmt.Errorf("%s:%d: case has no input", path, n)
+		}
+		if needExpected && len(c.Expected) == 0 {
+			return nil, fmt.Errorf("%s:%d: case has no expected value, which this suite's scorers need", path, n)
 		}
 		c.Line = n
 		c.ID = caseID(c)

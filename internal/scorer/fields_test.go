@@ -23,6 +23,21 @@ func TestFieldsWalksNestedValues(t *testing.T) {
 	}
 }
 
+func TestFieldsCountsExtraPredictedItems(t *testing.T) {
+	want := map[string]any{"items": []any{map[string]any{"label": "cat"}}}
+	got := map[string]any{"items": []any{map[string]any{"label": "cat"}, map[string]any{"label": "dog"}}}
+	if r := Fields(in(want, got)); r.Score != 0.5 {
+		t.Fatalf("score = %v (%s), want 0.5 for one right item and one extra", r.Score, r.Reason)
+	}
+}
+
+func TestFieldsIgnoresExtraTopLevelKeys(t *testing.T) {
+	r := Fields(in(map[string]any{"total": 3.0}, map[string]any{"total": 3.0, "confidence": 0.9}))
+	if r.Score != 1 {
+		t.Fatalf("score = %v, extra keys are allowed as in exact", r.Score)
+	}
+}
+
 func TestFieldsMissingKeyCountsAsMiss(t *testing.T) {
 	r := Fields(in(map[string]any{"total": 3.0}, map[string]any{}))
 	if r.Score != 0 {

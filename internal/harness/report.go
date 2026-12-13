@@ -26,7 +26,8 @@ func colors(w io.Writer) palette {
 	return palette{dim: "\033[2m", green: "\033[32m", red: "\033[31m", bold: "\033[1m", reset: "\033[0m"}
 }
 
-// Report prints the score table and returns the process exit code.
+// Report prints the score table and returns the process exit code: 0 pass,
+// 1 gate broken, 2 when any case could not get an answer from the target.
 func Report(w io.Writer, suites []SuiteResult) int {
 	c := colors(w)
 	pass := true
@@ -36,12 +37,26 @@ func Report(w io.Writer, suites []SuiteResult) int {
 		}
 		printSuite(w, c, s)
 	}
+	if n := targetErrors(suites); n > 0 {
+		fmt.Fprintf(w, "%s%sRUN ERROR%s %d case(s) got no answer from the target\n", c.bold, c.red, c.reset, n)
+		return 2
+	}
 	if pass {
 		fmt.Fprintf(w, "%s%sGATE PASS%s\n", c.bold, c.green, c.reset)
 		return 0
 	}
 	fmt.Fprintf(w, "%s%sGATE FAIL%s\n", c.bold, c.red, c.reset)
 	return 1
+}
+
+// targetErrors counts cases the target failed on. A broken target is a runtime
+// error whatever the gates say, so it must not pass as a low score.
+func targetErrors(suites []SuiteResult) int {
+	n := 0
+	for _, s := range suites {
+		n += s.Errors
+	}
+	return n
 }
 
 func printSuite(w io.Writer, c palette, s SuiteResult) {

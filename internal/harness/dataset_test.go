@@ -21,7 +21,7 @@ func TestLoadDatasetSkipsBlanksAndComments(t *testing.T) {
 {"input": {"q": "oat milk"}, "expected": {"ids": ["p_203"]}}
 
 {"input": {"q": "greek yogurt"}, "expected": {"ids": ["p_812"]}, "tags": ["dairy"]}
-`))
+`), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,19 +36,34 @@ func TestLoadDatasetSkipsBlanksAndComments(t *testing.T) {
 	}
 }
 
+func TestLoadDatasetRejectsMissingExpected(t *testing.T) {
+	for _, line := range []string{
+		`{"input": {"q": "a"}}`,
+		`{"input": {"q": "a"}, "expected": null}`,
+		`{"input": {"q": "a"}, "expected": {}}`,
+	} {
+		if _, err := LoadDataset(writeDataset(t, line), true); err == nil {
+			t.Errorf("%s: expected an error, the case has nothing to compare against", line)
+		}
+		if _, err := LoadDataset(writeDataset(t, line), false); err != nil {
+			t.Errorf("%s: a schema-only suite needs no expected: %v", line, err)
+		}
+	}
+}
+
 func TestLoadDatasetReportsBadLine(t *testing.T) {
-	_, err := LoadDataset(writeDataset(t, "{\"input\": {\"q\": 1}}\n{oops\n"))
+	_, err := LoadDataset(writeDataset(t, "{\"input\": {\"q\": 1}}\n{oops\n"), false)
 	if err == nil {
 		t.Fatal("expected a parse error naming the line")
 	}
 }
 
 func TestCaseIDIgnoresFormattingAndKeyOrder(t *testing.T) {
-	a, err := LoadDataset(writeDataset(t, `{"input":{"q":"oat milk","n":2},"expected":{"ids":["p_203"]}}`))
+	a, err := LoadDataset(writeDataset(t, `{"input":{"q":"oat milk","n":2},"expected":{"ids":["p_203"]}}`), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := LoadDataset(writeDataset(t, `{"expected": {"ids": ["p_203"]}, "input": {"n": 2, "q": "oat milk"}}`))
+	b, err := LoadDataset(writeDataset(t, `{"expected": {"ids": ["p_203"]}, "input": {"n": 2, "q": "oat milk"}}`), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +76,7 @@ func TestCaseIDIgnoresFormattingAndKeyOrder(t *testing.T) {
 }
 
 func TestCaseIDDiffersByContent(t *testing.T) {
-	cs, err := LoadDataset(writeDataset(t, "{\"input\":{\"q\":\"a\"}}\n{\"input\":{\"q\":\"b\"}}\n"))
+	cs, err := LoadDataset(writeDataset(t, "{\"input\":{\"q\":\"a\"}}\n{\"input\":{\"q\":\"b\"}}\n"), false)
 	if err != nil {
 		t.Fatal(err)
 	}

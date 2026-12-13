@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
+
+	"github.com/surajmandalcell/mlv-eval/internal/proc"
 )
 
 // commandCaller runs a local program once per case: request json on stdin,
@@ -26,6 +29,7 @@ func (c *commandCaller) Call(ctx context.Context, k Case) (map[string]any, error
 		return nil, err
 	}
 	cmd := exec.CommandContext(ctx, "sh", "-c", c.command)
+	proc.Group(cmd)
 	cmd.Dir = c.dir
 	cmd.Stdin = bytes.NewReader(body)
 	cmd.Env = append(os.Environ(), "MLV_CASE="+k.ID)
@@ -36,9 +40,16 @@ func (c *commandCaller) Call(ctx context.Context, k Case) (map[string]any, error
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("command failed: %w: %s", err, snippet(stderr.Bytes()))
 	}
-	var out map[string]any
-	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
-		return nil, fmt.Errorf("command returned invalid json: %s", snippet(stdout.Bytes()))
+	return decodeOutput("command", stdout.Bytes())
+}
+
+// SelfCommand points a command that starts with "mlv-eval" at exe, the binary
+// that is running now. The scaffolds call "mlv-eval mock", and a downloaded
+// release binary is often not on PATH.
+func SelfCommand(command, exe string) string {
+	if command != "mlv-eval" && !strings.HasPrefix(command, "mlv-eval ") {
+		return command
 	}
-	return out, nil
+	quoted := "'" + strings.ReplaceAll(exe, "'", `'\''`) + "'"
+	return quoted + strings.TrimPrefix(command, "mlv-eval")
 }

@@ -1,12 +1,16 @@
 package scorer
 
-import "fmt"
+import (
+	"fmt"
+	"sort"
+)
 
 // HitAtK is 1 when any expected id appears in the first k results, else 0.
-// It answers "did the user see a right answer without scrolling".
-func HitAtK(k int) Scorer {
+// It answers "did the user see a right answer without scrolling". key names
+// the ranked list; empty means pick it as rankKey does.
+func HitAtK(k int, key string) Scorer {
 	return func(in Input) Result {
-		want, got, err := rankLists(in)
+		want, got, err := rankLists(in, key)
 		if err != nil {
 			return miss("%s", err)
 		}
@@ -24,26 +28,31 @@ func HitAtK(k int) Scorer {
 
 // MRR is the reciprocal rank of the first correct result: 1, 0.5, 0.33...
 // It rewards moving the right answer up, which hit@k cannot see.
-func MRR(in Input) Result {
-	want, got, err := rankLists(in)
-	if err != nil {
-		return miss("%s", err)
-	}
-	for i, id := range got {
-		if want[id] {
-			if i == 0 {
-				return perfect()
-			}
-			return Result{Score: 1 / float64(i+1), Reason: fmt.Sprintf("first hit at rank %d", i+1)}
+func MRR(in Input) Result { return mrrOn("")(in) }
+
+func mrrOn(key string) Scorer {
+	return func(in Input) Result {
+		want, got, err := rankLists(in, key)
+		if err != nil {
+			return miss("%s", err)
 		}
+		for i, id := range got {
+			if want[id] {
+				if i == 0 {
+					return perfect()
+				}
+				return Result{Score: 1 / float64(i+1), Reason: fmt.Sprintf("first hit at rank %d", i+1)}
+			}
+		}
+		return miss("no expected id in the ranking")
 	}
-	return miss("no expected id in the ranking")
 }
 
-// rankLists finds the ranked field. It prefers "ids", and otherwise takes the
-// single list the case expects, so datasets can name the field what they like.
-func rankLists(in Input) (map[string]bool, []string, error) {
-	key := rankKey(in.Expected)
+// rankLists reads the expected and returned lists under the rank key.
+func rankLists(in Input, key string) (map[string]bool, []string, error) {
+	if key == "" {
+		key = rankKey(in.Expected)
+	}
 	if key == "" {
 		return nil, nil, fmt.Errorf("expected has no list of ids to rank")
 	}
@@ -61,16 +70,24 @@ func rankLists(in Input) (map[string]bool, []string, error) {
 	return want, toList(raw), nil
 }
 
+// rankKey picks the ranked field when the suite sets no rank_key: "ids" if
+// present, else the first list-valued key in sorted order, so the choice never
+// depends on map order.
 func rankKey(expected map[string]any) string {
 	if _, ok := expected["ids"]; ok {
 		return "ids"
 	}
+	keys := make([]string, 0, len(expected))
 	for k, v := range expected {
 		if _, ok := v.([]any); ok {
-			return k
+			keys = append(keys, k)
 		}
 	}
-	return ""
+	if len(keys) == 0 {
+		return ""
+	}
+	sort.Strings(keys)
+	return keys[0]
 }
 
 func toList(v any) []string {

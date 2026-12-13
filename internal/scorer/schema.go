@@ -10,8 +10,9 @@ import (
 
 // Params carries what a scorer needs beyond the case itself.
 type Params struct {
-	Dir    string
-	Schema string
+	Dir     string
+	Schema  string
+	RankKey string // the list hit@k and mrr read, see rankKey
 }
 
 // Schema validates the target output against a JSON Schema. It answers the

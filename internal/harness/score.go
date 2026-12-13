@@ -51,7 +51,7 @@ func BuildScorers(s Suite, dir string) ([]NamedScorer, error) {
 	if len(names) == 0 {
 		names = []string{"exact"}
 	}
-	p := scorer.Params{Dir: dir, Schema: s.Schema}
+	p := scorer.Params{Dir: dir, Schema: s.Schema, RankKey: s.RankKey}
 
 	out := make([]NamedScorer, 0, len(names))
 	seen := map[string]bool{}
@@ -69,6 +69,16 @@ func BuildScorers(s Suite, dir string) ([]NamedScorer, error) {
 		}
 	}
 	return out, nil
+}
+
+// NeedsExpected reports whether any of the scorers compares against expected.
+func NeedsExpected(scorers []NamedScorer) bool {
+	for _, s := range scorers {
+		if scorer.NeedsExpected(s.Name) {
+			return true
+		}
+	}
+	return false
 }
 
 // ScoreAll fills in each case's scores. A case the target could not answer

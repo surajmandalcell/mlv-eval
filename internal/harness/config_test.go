@@ -53,6 +53,15 @@ suites:
 	}
 }
 
+func TestLoadRejectsGateOutsideZeroToOne(t *testing.T) {
+	for _, v := range []string{"1.5", "-0.1", "85"} {
+		_, err := Load(writeConfig(t, "target: http://x\nsuites:\n  - dataset: c.jsonl\n    scorers: [exact]\n    gate: { exact: "+v+" }\n"))
+		if err == nil {
+			t.Errorf("gate %s: expected an error, scores are in [0,1]", v)
+		}
+	}
+}
+
 func TestLoadRejectsEmptyTarget(t *testing.T) {
 	if _, err := Load(writeConfig(t, "suites:\n  - dataset: c.jsonl\n")); err == nil {
 		t.Fatal("expected an error for a missing target")

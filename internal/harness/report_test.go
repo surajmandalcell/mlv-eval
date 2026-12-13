@@ -23,8 +23,10 @@ func failingSuite() SuiteResult {
 }
 
 func TestReportFailsTheGate(t *testing.T) {
+	s := failingSuite()
+	s.Cases, s.Errors = s.Cases[:1], 0 // a target error would exit 2 instead
 	var buf bytes.Buffer
-	if code := Report(&buf, []SuiteResult{failingSuite()}); code != 1 {
+	if code := Report(&buf, []SuiteResult{s}); code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}
 	if !bytes.Contains(buf.Bytes(), []byte("GATE FAIL")) {

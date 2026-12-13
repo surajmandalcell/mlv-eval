@@ -74,22 +74,28 @@ func cmdRun(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
+	if exe, err := os.Executable(); err == nil {
+		cfg.Target.Command = harness.SelfCommand(cfg.Target.Command, exe)
+	}
 	caller, err := harness.NewCaller(cfg.Target, cfg.Dir)
 	if err != nil {
 		return fail(err)
 	}
 	opt := harness.Options{Concurrency: *concurrency, Timeout: *timeout, Retries: *retries}
+	if err := opt.Validate(); err != nil {
+		return fail(err)
+	}
 
 	var suites []harness.SuiteResult
 	for _, suite := range cfg.Suites {
 		if *only != "" && suite.Name != *only {
 			continue
 		}
-		cases, err := harness.LoadDataset(cfg.DatasetPath(suite))
+		scorers, err := harness.BuildScorers(suite, cfg.Dir)
 		if err != nil {
 			return fail(err)
 		}
-		scorers, err := harness.BuildScorers(suite, cfg.Dir)
+		cases, err := harness.LoadDataset(cfg.DatasetPath(suite), harness.NeedsExpected(scorers))
 		if err != nil {
 			return fail(err)
 		}
@@ -118,6 +124,13 @@ func cmdInit(args []string) int {
 	name := "query2rank"
 	if fs.NArg() > 0 {
 		name = fs.Arg(0)
+		// flag stops at the first plain argument, so parse what follows the preset
+		if err := fs.Parse(fs.Args()[1:]); err != nil {
+			return 2
+		}
+		if fs.NArg() > 0 {
+			return fail(fmt.Errorf("init takes one preset, got extra %q", fs.Args()))
+		}
 	}
 	written, err := preset.Scaffold(name, *dir, *force)
 	if err != nil {

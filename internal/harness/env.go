@@ -72,7 +72,8 @@ func expandEnv(raw []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// splitComment cuts a yaml line at an unquoted comment marker.
+// splitComment cuts a yaml line at an unquoted comment marker. A quote only
+// opens where a yaml scalar can start, so the apostrophe in "it's" does not.
 func splitComment(line []byte) (code, comment []byte) {
 	quote := byte(0)
 	for i, c := range line {
@@ -81,7 +82,7 @@ func splitComment(line []byte) (code, comment []byte) {
 			if c == quote {
 				quote = 0
 			}
-		case c == '\'' || c == '"':
+		case (c == '\'' || c == '"') && (i == 0 || bytes.IndexByte([]byte(" \t[{,"), line[i-1]) >= 0):
 			quote = c
 		case c == '#' && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t'):
 			return line[:i], line[i:]

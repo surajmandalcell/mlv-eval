@@ -2,6 +2,7 @@ package harness
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"sync"
 	"time"
@@ -11,6 +12,14 @@ type Options struct {
 	Concurrency int
 	Timeout     time.Duration
 	Retries     int
+}
+
+// Validate rejects flag values that would otherwise be silently ignored.
+func (o Options) Validate() error {
+	if o.Retries < 0 {
+		return fmt.Errorf("-retries must be 0 or more, got %d", o.Retries)
+	}
+	return nil
 }
 
 func (o Options) withDefaults() Options {

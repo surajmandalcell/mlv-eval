@@ -13,8 +13,15 @@ import (
 // Matching is greedy by descending overlap. Optimal assignment would need
 // Hungarian, which is not worth it at the handful of boxes per image these
 // datasets carry.
+//
+// The expected value must hold an "items" list whose entries each have a
+// "bbox" of [x1, y1, x2, y2]. Anything else is a dataset error and scores 0,
+// so a misnamed key cannot turn every case into a perfect score.
 func IoU(in Input) Result {
-	want := boxesOf(in.Expected)
+	want, err := expectedBoxes(in.Expected)
+	if err != nil {
+		return miss("%s", err)
+	}
 	got := boxesOf(in.Output)
 	if len(want) == 0 && len(got) == 0 {
 		return perfect()
@@ -73,6 +80,20 @@ type box struct {
 	rect  [4]float64
 }
 
+func expectedBoxes(m map[string]any) ([]box, error) {
+	items, ok := m["items"].([]any)
+	if !ok {
+		return nil, fmt.Errorf(`expected has no "items" list of boxes`)
+	}
+	out := boxesOf(m)
+	if len(out) != len(items) {
+		return nil, fmt.Errorf(`expected items need a "bbox" of [x1, y1, x2, y2], %d of %d have one`, len(out), len(items))
+	}
+	return out, nil
+}
+
+// boxesOf reads the boxes it can. Predictions are read leniently: a malformed
+// predicted box is simply not a hit.
 func boxesOf(m map[string]any) []box {
 	items, _ := m["items"].([]any)
 	out := make([]box, 0, len(items))
