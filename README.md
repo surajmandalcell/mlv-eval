@@ -141,7 +141,7 @@ average score across all cases in the suite with the minimum you set.
 | --- | --- |
 | `exact` | 1 only if every expected key is in the output with exactly the same value. Extra keys in the output are ignored. |
 | `fuzzy` | How similar the strings are, for answers where the wording can change but the meaning does not. |
-| `fields` | The share of expected values (the leaf values in the JSON) that the output got right. Each item that the output adds to a list, beyond the expected items, counts as a miss. |
+| `fields` | The share of expected values (the leaf values in the JSON) that the output got right. If the output adds items to a list beyond the expected items, every value inside those extra items counts as a miss. |
 | `schema` | 1 if the output is valid against a JSON Schema (a file that describes the required structure and types), else 0. |
 | `hit@k` | 1 if any correct id is in the first k results, else 0. For example, `hit@5` checks the top 5. |
 | `mrr` | Mean reciprocal rank: 1 divided by the position of the first correct result. A correct first result scores 1, a correct second result scores 0.5, a correct third result scores 0.33. |
@@ -185,7 +185,8 @@ scorers: [schema, ./scorers/total.py]
 - stdout must contain a number from 0 to 1, or `{"score": x, "reason": "..."}`.
   mlv-eval ignores any `pass` field, because the gate decides what passes.
 - Each run of the scorer has a limit of 30 seconds. On a timeout, mlv-eval
-  stops the scorer and every process that it started. A timeout, a non-zero
+  stops the scorer and, on Linux and macOS, every process that it started.
+  On Windows, only the scorer process itself is stopped. A timeout, a non-zero
   exit code, or output that mlv-eval cannot read gives a score of 0, and the
   problem is shown as the reason.
 
