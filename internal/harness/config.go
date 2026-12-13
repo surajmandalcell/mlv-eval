@@ -91,6 +91,11 @@ func (c *Config) validate() error {
 		if s.Name == "" {
 			s.Name = fmt.Sprintf("suite%d", i+1)
 		}
+		for metric, v := range s.Gate {
+			if v < 0 || v > 1 {
+				return fmt.Errorf("suite %s: gate %s is %v, scores run from 0 to 1", s.Name, metric, v)
+			}
+		}
 	}
 	return nil
 }

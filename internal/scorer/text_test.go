@@ -70,6 +70,14 @@ func TestFieldsEmptyListIsAValue(t *testing.T) {
 	}
 }
 
+func TestFuzzyComparesRunesNotBytes(t *testing.T) {
+	// one changed letter in four: 0.75. Counting bytes gives 0.6.
+	r := Fuzzy(in(map[string]any{"word": "café"}, map[string]any{"word": "cafe"}))
+	if r.Score != 0.75 {
+		t.Fatalf("score = %v, want 0.75", r.Score)
+	}
+}
+
 func TestNeedsExpected(t *testing.T) {
 	for name, want := range map[string]bool{"exact": true, "iou": true, "hit@5": true, "schema": false, "./check.py": false} {
 		if got := NeedsExpected(name); got != want {
