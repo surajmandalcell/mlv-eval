@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"time"
+	"net/url"
 )
 
 // Caller sends one case to the system under evaluation and returns its output.
@@ -50,6 +51,10 @@ func (h *httpCaller) Call(ctx context.Context, c Case) (map[string]any, error) {
 
 	resp, err := h.client.Do(req)
 	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			ue.URL = redact(ue.URL)
+		}
 		return nil, err
 	}
 	defer resp.Body.Close()
@@ -61,17 +66,34 @@ func (h *httpCaller) Call(ctx context.Context, c Case) (map[string]any, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("target returned %s: %s", resp.Status, snippet(raw))
 	}
+	return decodeOutput("target", raw)
+}
+
+// decodeOutput wants a json object. A bare null decodes into a nil map without
+// error, which would otherwise score as an empty answer instead of a failure.
+func decodeOutput(who string, raw []byte) (map[string]any, error) {
 	var out map[string]any
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("target returned invalid json: %s", snippet(raw))
+	if err := json.Unmarshal(raw, &out); err != nil || out == nil {
+		return nil, fmt.Errorf("%s returned invalid json, want an object: %s", who, snippet(raw))
 	}
 	return out, nil
+}
+
+// redact drops userinfo, query and fragment, where tokens tend to live.
+func redact(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "(unparseable url)"
+	}
+	u.User, u.RawQuery, u.Fragment = nil, "", ""
+	return u.String()
 }
 
 func NewCaller(t Target, dir string) (Caller, error) {
 	switch {
 	case t.HTTP != "":
-		return &httpCaller{url: t.HTTP, dir: dir, client: &http.Client{Timeout: 2 * time.Minute}}, nil
+		// no client timeout: the per-case context carries -timeout
+		return &httpCaller{url: t.HTTP, dir: dir, client: &http.Client{}}, nil
 	case t.Command != "":
 		return &commandCaller{command: t.Command, dir: dir}, nil
 	}
