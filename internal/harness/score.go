@@ -51,7 +51,7 @@ func BuildScorers(s Suite, dir string) ([]NamedScorer, error) {
 	if len(names) == 0 {
 		names = []string{"exact"}
 	}
-	p := scorer.Params{Dir: dir, Schema: s.Schema}
+	p := scorer.Params{Dir: dir, Schema: s.Schema, RankKey: s.RankKey}
 
 	out := make([]NamedScorer, 0, len(names))
 	seen := map[string]bool{}

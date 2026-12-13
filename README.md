@@ -98,6 +98,10 @@ suit it. Nothing is required to use one.
 | `mrr` | reciprocal rank of the first correct result |
 | `iou` | detection boxes, greedily matched, false positives counted |
 
+`hit@k` and `mrr` read one list from `expected` and the same key from the
+output. They use the suite's `rank_key` when set, else `ids`, else the first
+list-valued key in alphabetical order.
+
 ## Bring your own scorer
 
 Any executable is a scorer. It reads one case on stdin and prints a verdict on

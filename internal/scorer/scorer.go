@@ -27,7 +27,6 @@ var builtin = map[string]Scorer{
 	"exact":  Exact,
 	"fuzzy":  Fuzzy,
 	"fields": Fields,
-	"mrr":    MRR,
 	"iou":    IoU,
 }
 
@@ -41,7 +40,10 @@ func Get(name string, p Params) (Scorer, error) {
 		if err != nil || n < 1 {
 			return nil, fmt.Errorf("scorer %q: k must be a positive number, as in hit@5", name)
 		}
-		return HitAtK(n), nil
+		return HitAtK(n, p.RankKey), nil
+	}
+	if name == "mrr" {
+		return mrrOn(p.RankKey), nil
 	}
 	if IsPath(name) {
 		if filepath.IsAbs(name) {

@@ -28,6 +28,7 @@ type Suite struct {
 	Dataset string             `yaml:"dataset"`
 	Scorers []string           `yaml:"scorers"`
 	Schema  string             `yaml:"schema"`
+	RankKey string             `yaml:"rank_key"`
 	Gate    map[string]float64 `yaml:"gate"`
 }
 

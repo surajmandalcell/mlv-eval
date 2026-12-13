@@ -36,6 +36,36 @@ func TestMRRUsesFirstHit(t *testing.T) {
 	}
 }
 
+// two list keys: "alpha" ranks the hit first, "beta" ranks it second
+func twoLists() Input {
+	return in(
+		map[string]any{"beta": []any{"x"}, "alpha": []any{"x"}},
+		map[string]any{"beta": []any{"y", "x"}, "alpha": []any{"x"}},
+	)
+}
+
+func TestRankKeyIsSortedWhenNotIds(t *testing.T) {
+	for i := 0; i < 50; i++ {
+		if r := MRR(twoLists()); r.Score != 1 {
+			t.Fatalf("run %d: score = %v, want the first key in sorted order (alpha)", i, r.Score)
+		}
+	}
+}
+
+func TestRankKeyFromConfig(t *testing.T) {
+	s, err := Get("mrr", Params{RankKey: "beta"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := s(twoLists()); r.Score != 0.5 {
+		t.Fatalf("score = %v, want 0.5 from the configured key", r.Score)
+	}
+	h, _ := Get("hit@1", Params{RankKey: "beta"})
+	if r := h(twoLists()); r.Score != 0 {
+		t.Fatalf("hit@1 = %v, want 0 from the configured key", r.Score)
+	}
+}
+
 func TestMRRIsOneAtTop(t *testing.T) {
 	if r := MRR(ranked([]any{"p_812"}, []any{"p_812"})); r.Score != 1 {
 		t.Fatalf("score = %v", r.Score)
