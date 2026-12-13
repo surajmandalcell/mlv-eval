@@ -7,7 +7,8 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **CI-gated eval harness for any AI system.** Golden datasets in, pass or fail
-out, with per-case tracing. One Go binary, no SDK.
+out. Every call carries its case id (the `X-Mlv-Case` header, or `MLV_CASE`
+for commands), so your own logs line up with the report. One Go binary, no SDK.
 
 Your system is a black box behind an HTTP endpoint or a shell command. Write
 your cases as JSONL, set a gate, and let CI hold the line.
@@ -137,7 +138,9 @@ scorers: [schema, ./scorers/total.py]
 ## In CI
 
 `run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
-error. That is all a pipeline needs.
+error. A case the target could not answer (connection refused, a non-zero
+exit, a timeout) is a runtime error, so it exits `2` whatever the gates say.
+That is all a pipeline needs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/gate-dark.svg">
@@ -169,7 +172,11 @@ mlv-eval version
 ```
 
 `run` flags: `-c` config path, `-suite` one suite, `-json` json report,
-`-concurrency`, `-timeout`, `-retries`.
+`-concurrency`, `-timeout` (per case, for HTTP and command targets alike),
+`-retries` (0 or more).
+
+A command target that starts with `mlv-eval` runs the binary you invoked, so
+the scaffolds work from a downloaded binary that is not on your PATH.
 
 ## Compared to
 
@@ -178,7 +185,7 @@ mlv-eval version
 | Install | one binary | node | python |
 | Your system | any http endpoint or command | js/python providers | python |
 | Custom scorer | any executable | js/python | python class |
-| Per-case tracing | yes (v0.2) | no | yes, hosted |
+| Per-case tracing | case id on every call, no trace view yet | no | yes, hosted |
 | LLM-as-judge | no | yes | yes |
 | Prompt management | no | yes | no |
 
