@@ -43,6 +43,12 @@ func Get(name string, p Params) (Scorer, error) {
 		}
 		return HitAtK(n), nil
 	}
+	if IsPath(name) {
+		if filepath.IsAbs(name) {
+			return Exec(name)
+		}
+		return Exec(filepath.Join(p.Dir, name))
+	}
 	if name == "schema" {
 		if p.Schema == "" {
 			return nil, fmt.Errorf("scorer \"schema\" needs a schema file: add \"schema: <file>\" to the suite")

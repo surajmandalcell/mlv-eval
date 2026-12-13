@@ -115,6 +115,15 @@ print(json.dumps({"score": 1.0 if ok else 0.0, "pass": ok,
 scorers: [schema, ./scorers/total.py]
 ```
 
+- A scorer entry that contains `/` or starts with `.` is a program, resolved
+  relative to the config file. Make it executable.
+- Stdin gets `{"input": ..., "expected": ..., "output": ...}` for one case.
+- Stdout is a number in `[0,1]`, or `{"score": x, "reason": "..."}`. Any
+  `pass` field is ignored: the gate decides what passes.
+- Each run has a 30 second limit. On timeout the scorer and everything it
+  started are killed. A timeout, a non-zero exit or an unreadable answer
+  scores 0, with the problem as the reason.
+
 ## In CI
 
 `run` exits `0` on a pass, `1` when a gate breaks, `2` on a config or runtime
