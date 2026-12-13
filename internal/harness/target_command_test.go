@@ -52,6 +52,20 @@ func TestCommandTimeoutKillsTheWholeGroup(t *testing.T) {
 	}
 }
 
+func TestSelfCommandUsesTheRunningBinary(t *testing.T) {
+	cases := map[string]string{
+		"mlv-eval mock text2json": `'/opt/x y/mlv-eval' mock text2json`,
+		"mlv-eval":                `'/opt/x y/mlv-eval'`,
+		"./my-agent --fast":       "./my-agent --fast",
+		"mlv-evaluator run":       "mlv-evaluator run",
+	}
+	for in, want := range cases {
+		if got := SelfCommand(in, "/opt/x y/mlv-eval"); got != want {
+			t.Errorf("SelfCommand(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestCommandNullOutputIsAnError(t *testing.T) {
 	caller, _ := NewCaller(Target{Command: "echo null"}, t.TempDir())
 	if _, err := caller.Call(context.Background(), Case{ID: "x"}); err == nil {

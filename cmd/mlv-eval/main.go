@@ -74,6 +74,9 @@ func cmdRun(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
+	if exe, err := os.Executable(); err == nil {
+		cfg.Target.Command = harness.SelfCommand(cfg.Target.Command, exe)
+	}
 	caller, err := harness.NewCaller(cfg.Target, cfg.Dir)
 	if err != nil {
 		return fail(err)

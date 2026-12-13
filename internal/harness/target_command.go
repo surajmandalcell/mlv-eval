@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/surajmandalcell/mlv-eval/internal/proc"
 )
@@ -40,4 +41,15 @@ func (c *commandCaller) Call(ctx context.Context, k Case) (map[string]any, error
 		return nil, fmt.Errorf("command failed: %w: %s", err, snippet(stderr.Bytes()))
 	}
 	return decodeOutput("command", stdout.Bytes())
+}
+
+// SelfCommand points a command that starts with "mlv-eval" at exe, the binary
+// that is running now. The scaffolds call "mlv-eval mock", and a downloaded
+// release binary is often not on PATH.
+func SelfCommand(command, exe string) string {
+	if command != "mlv-eval" && !strings.HasPrefix(command, "mlv-eval ") {
+		return command
+	}
+	quoted := "'" + strings.ReplaceAll(exe, "'", `'\''`) + "'"
+	return quoted + strings.TrimPrefix(command, "mlv-eval")
 }

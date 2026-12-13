@@ -70,9 +70,13 @@ func ReportJSON(w io.Writer, suites []SuiteResult) int {
 			rep.Failed = append(rep.Failed, f)
 		}
 	}
+	errored := targetErrors(suites) > 0
+	if errored {
+		rep.Pass = false
+	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(rep); err != nil {
+	if err := enc.Encode(rep); err != nil || errored {
 		return 2
 	}
 	if rep.Pass {
