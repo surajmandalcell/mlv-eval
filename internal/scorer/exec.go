@@ -30,6 +30,11 @@ func IsPath(name string) bool {
 // json object {"score": x, "reason": "..."}. Anything else scores 0, with the
 // problem as the reason.
 func Exec(path string) (Scorer, error) {
+	// absolute, so exec never searches PATH for a bare name like "score.sh"
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("scorer %s: %w", path, err)
 	}

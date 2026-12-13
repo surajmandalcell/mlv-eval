@@ -49,7 +49,7 @@ func Get(name string, p Params) (Scorer, error) {
 		if filepath.IsAbs(name) {
 			return Exec(name)
 		}
-		return Exec(filepath.Join(p.Dir, name))
+		return Exec(filepath.Join(p.Dir, name)) // relative to the config file
 	}
 	if name == "schema" {
 		if p.Schema == "" {

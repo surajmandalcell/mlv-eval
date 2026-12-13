@@ -79,6 +79,18 @@ func TestExecScorerTimesOut(t *testing.T) {
 	}
 }
 
+func TestExecScorerWithConfigInCurrentDir(t *testing.T) {
+	dir, name := writeScript(t, "echo 0.5\n")
+	t.Chdir(dir)
+	s, err := Get(name, Params{Dir: "."}) // mlv-eval run with ./mlv-eval.yaml
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := s(Input{}); r.Score != 0.5 {
+		t.Fatalf("got %+v, the scorer was looked up on PATH instead of in the config folder", r)
+	}
+}
+
 func TestExecScorerMissingFileFailsUpFront(t *testing.T) {
 	if _, err := Get("./nope.py", Params{Dir: t.TempDir()}); err == nil {
 		t.Fatal("expected an error for a scorer path that does not exist")
