@@ -1,60 +1,76 @@
-.PHONY: help build demo examples run baseline candidate diff test lint hooks demo-gif
+.DEFAULT_GOAL := help
+
+CLI := ./mlv-eval
 
 CONFIG ?= examples/image2meta/mlv-eval.yaml
 REPORTS ?= data/private/reports
 TRIALS ?= 3
 SPLIT ?= regression
 MODE ?= $(if $(filter examples/%,$(CONFIG)),fixture,independent)
+REPORT = $(REPORTS)/$@.json
 
-help:
-	@echo "make demo        Compare two synthetic support reports"
-	@echo "make examples    Score all three bundled examples"
-	@echo "make run         Score one project (CONFIG=path/to/mlv-eval.yaml)"
-	@echo "make baseline    Save repeated trials (CONFIG=... DATASET=revision)"
-	@echo "make candidate   Repeat after changing the target"
-	@echo "make diff        Compare the saved trials"
-	@echo "make build       Build the local executable"
-	@echo "make test        Run the Go tests with race detection"
-	@echo "make lint        Check formatting, vet and lint"
+.PHONY: help
+help: ## List available commands
+	@printf 'mlv-eval\n'
+	@awk -F '## ' '\
+		/^##@ / { printf "\n%s\n", substr($$0, 5) } \
+		/^[a-z-]+:.*## / { split($$1, target, ":"); printf "  make %-14s %s\n", target[1], $$2 } \
+	' Makefile
 
-build:
-	@go build -o ./mlv-eval ./cmd/mlv-eval
+##@ Getting started
+.PHONY: demo examples
 
-demo: build
-	@./mlv-eval diff demo/baseline.json demo/candidate.json
+demo: build ## Find a regression in two synthetic support reports
+	@$(CLI) diff demo/baseline.json demo/candidate.json
 
-examples: build
+examples: build ## Run the bundled detection, ranking and extraction suites
 	@set -e; for config in examples/*/mlv-eval.yaml; do \
-		echo "== $$config"; ./mlv-eval run -c "$$config"; \
+		echo "== $$config"; \
+		$(CLI) run -c "$$config"; \
 	done
 
-run: build
-	@./mlv-eval run -c "$(CONFIG)" $(FLAGS)
+##@ Evaluation
+.PHONY: run baseline candidate diff
 
-baseline candidate: build
+run: build ## Score one project with CONFIG=path/to/mlv-eval.yaml
+	@$(CLI) run -c "$(CONFIG)" $(FLAGS)
+
+baseline: build  ## Record the current target with DATASET=<revision>
+candidate: build ## Record the new target with the same DATASET
+
+# A failed gate (1) still produces a report. A run error (2) does not.
+baseline candidate:
 	@test -n "$(DATASET)" || { echo "Set DATASET to the dataset revision." >&2; exit 2; }
 	@mkdir -p "$(REPORTS)"
-	@test ! -e "$(REPORTS)/$@.json" || { echo "Report exists. Set REPORTS to a fresh directory." >&2; exit 2; }
-	@set -C; status=0; report=$$(./mlv-eval run -c "$(CONFIG)" -trials "$(TRIALS)" \
-		-name "$@" -dataset "$(DATASET)" -split "$(SPLIT)" -mode "$(MODE)") || status=$$?; \
+	@test ! -e "$(REPORT)" || { echo "Report exists. Set REPORTS to a fresh directory." >&2; exit 2; }
+	@set -C; status=0; \
+		report=$$($(CLI) run -c "$(CONFIG)" -trials "$(TRIALS)" -name "$@" \
+			-dataset "$(DATASET)" -split "$(SPLIT)" -mode "$(MODE)") || status=$$?; \
 		[ "$$status" -le 1 ] || exit "$$status"; \
-		printf '%s\n' "$$report" > "$(REPORTS)/$@.json" || exit 2; \
-		echo "Saved $(REPORTS)/$@.json"; exit "$$status"
+		printf '%s\n' "$$report" > "$(REPORT)" || exit 2; \
+		echo "Saved $(REPORT)"; \
+		exit "$$status"
 
-diff: build
-	@./mlv-eval diff "$(REPORTS)/baseline.json" "$(REPORTS)/candidate.json"
+diff: build ## Compare the saved baseline and candidate
+	@$(CLI) diff "$(REPORTS)/baseline.json" "$(REPORTS)/candidate.json"
 
-test:
+##@ Development
+.PHONY: build test lint hooks demo-gif
+
+build: ## Build the local executable
+	@go build -o $(CLI) ./cmd/mlv-eval
+
+test: ## Run Go tests with race detection
 	go test ./... -race -count=1
 
-lint:
+lint: ## Check formatting and run vet and golangci-lint
 	gofmt -l .
 	go vet ./...
 	golangci-lint run ./...
 
-hooks:
+hooks: ## Enable the repository's pre-commit checks
 	git config core.hooksPath .githooks
-	@echo "hooks on. put private terms, one per line, in .private-terms"
+	@echo "Hooks enabled. Add private terms to .private-terms, one per line."
 
-demo-gif:
+demo-gif: ## Record the demo with VHS
 	vhs assets/demo.tape

@@ -6,46 +6,46 @@
 [![go report](https://goreportcard.com/badge/github.com/surajmandalcell/mlv-eval)](https://goreportcard.com/report/github.com/surajmandalcell/mlv-eval)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**mlv-eval tests the quality of an AI system and gives a pass or fail result
-that a CI pipeline can act on.**
+**Compare AI systems case by case and catch regressions that averages hide.**
 
-An evaluation ("eval") measures how often an AI system gives the right answer.
-mlv-eval runs this measurement as a test step in CI (continuous integration,
-the automated checks that run on every code change). You give it a golden
-dataset: a list of test cases, where each case has an input and the answer
-that you know is correct. mlv-eval sends each input to your system, compares
-each answer with the correct one, and calculates scores. If a score is below
-the minimum that you set, the run fails, so the change cannot pass CI.
+mlv-eval is a single Go executable. It sends test cases to an HTTP endpoint
+or a command, scores the responses and checks your thresholds in CI.
+No SDK is required.
 
-mlv-eval does not need to know how your system works inside. Your system only
-has to accept a request over HTTP, or as a shell command that reads from
-standard input (stdin). You do not need to add a library (SDK) to your system.
-mlv-eval is one Go binary.
+[Quickstart](#quickstart) · [Configuration](#configure) · [Scorers](#scorers) · [Version comparison](#compare-versions) · [CI](#in-ci)
 
-Each call to your system carries the id of the test case. An HTTP request gets
-it in the `X-Mlv-Case` header, and a command gets it in the `MLV_CASE`
-environment variable. Your system can write this id in its own logs, so you can
-find the log lines that belong to a failed case in the report.
+## Quickstart
+
+Run the demo from the repository root with Make and Go 1.24 or newer.
+
+```sh
+make demo
+```
+
+The demo compares two [synthetic support reports](demo) across three trials.
+The median pass rate rose from **50% to 75%**, but the new version handled
+duplicate charges correctly only once.
+
+| Check | Baseline | Candidate | Result |
+| --- | ---: | ---: | --- |
+| Change address | 1/3 | 3/3 | Improved |
+| Refund duplicate charge | 3/3 | 1/3 | Regressed |
+| Track parcel | 0/3 | 3/3 | Improved |
+
+The fourth check passed every time in both versions. The comparison omits
+unchanged perfect checks. It uses saved observations and runs offline once
+Go dependencies are cached.
+
+## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
   <img alt="mlv-eval reads the test cases from cases.jsonl, sends each input to your system over HTTP or on stdin, scores the answers, and writes a report and an exit code" src="assets/how-it-works-light.svg">
 </picture>
 
-## See a regression in 30 seconds
-
-From the repository root, use Make and Go 1.24 or newer. Once the Go dependencies
-are cached, the demo runs offline.
-
-```sh
-make demo
-```
-
-The synthetic support assistant passes a median of 75% of checks, up from
-50%. But it handles duplicate charges correctly only once in three attempts.
-The baseline got all three right. The two JSON files contain every observation
-so you can verify the result without an API key. These are illustrative
-fixtures, not measurements of a live model.
+Each request carries a case ID in the `X-Mlv-Case` HTTP header or the
+`MLV_CASE` environment variable. Log this ID in your service to trace
+a failed check back to its request.
 
 ## Run the examples
 
@@ -230,18 +230,8 @@ The tool is public, but your data can stay private.
 
 ## Commands
 
-```
-make help       list the targets
-make demo       compare the two synthetic reports
-make examples   run all bundled projects
-make run        run one configured project
-make baseline   save baseline trials
-make candidate  save candidate trials
-make diff       compare the saved trials
-make test       run the test suite
-make lint       check formatting, vet and lint
-```
-
+Run `make help` for the full command list. Use `make run` for a single
+evaluation or [compare versions](#compare-versions) across repeated trials.
 Pass optional flags with `make run FLAGS="-suite search -json"`.
 
 | Flag | What it does |
