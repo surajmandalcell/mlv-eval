@@ -4,6 +4,9 @@
 
 Added
 
+- `run -trials` records repeated observations. `diff` compares matched
+  checks, median scores, ranges, pass@k and pass^k across two versions.
+
 - Executable scorers. A scorer entry that contains `/` or starts with `.`
   runs that program with `{input, expected, output}` on stdin and reads a
   number in `[0,1]` or `{"score": x}` from stdout. 30 second limit.

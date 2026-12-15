@@ -1,0 +1,11 @@
+{
+  "version": "baseline",
+  "dataset": "synthetic-support-v1",
+  "split": "demo",
+  "mode": "fixture",
+  "trials": [
+    {"id":"a1","checks":{"cancel before shipment":true,"refund duplicate charge":true,"track parcel":false,"change address":false}},
+    {"id":"a2","checks":{"cancel before shipment":true,"refund duplicate charge":true,"track parcel":false,"change address":true}},
+    {"id":"a3","checks":{"cancel before shipment":true,"refund duplicate charge":true,"track parcel":false,"change address":false}}
+  ]
+}

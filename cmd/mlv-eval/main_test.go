@@ -6,6 +6,18 @@ import (
 	"testing"
 )
 
+func TestInvalidTrials(t *testing.T) {
+	for _, flags := range [][]string{
+		{"-trials", "0"}, {"-trials", "3"}, {"-trials", "3", "-mode", "replay"},
+		{"-trials", "3", "-retries", "1"}, {"-split", "demo"},
+	} {
+		args := append([]string{"-c", "../../examples/query2rank/mlv-eval.yaml"}, flags...)
+		if code := cmdRun(args); code != 2 {
+			t.Errorf("%v: exit %d", flags, code)
+		}
+	}
+}
+
 func TestInitTakesFlagsAfterThePreset(t *testing.T) {
 	dir := t.TempDir()
 	if code := cmdInit([]string{"text2json", "-dir", dir}); code != 0 {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -24,6 +25,7 @@ const usage = `mlv-eval - CI-gated eval harness for any AI system
 usage:
   mlv-eval init [preset]   write a runnable example project here
   mlv-eval run [flags]
+  mlv-eval diff baseline.json candidate.json
   mlv-eval mock <preset>   stand in target used by the bundled examples
   mlv-eval version
 
@@ -34,6 +36,8 @@ flags:
   -retries n      retries per failing case
   -json           write the report as json, for CI
   -suite name     run one suite instead of all of them
+  -trials n       emit a trial series as JSON (requires -name, -dataset and -split)
+  -mode string    independent, replay or fixture (default independent)
 `
 
 func main() {
@@ -42,6 +46,13 @@ func main() {
 		os.Exit(2)
 	}
 	switch os.Args[1] {
+	case "diff":
+		if len(os.Args) != 4 {
+			os.Exit(fail(fmt.Errorf("use diff baseline.json candidate.json")))
+		}
+		if err := harness.Diff(os.Stdout, os.Args[2], os.Args[3]); err != nil {
+			os.Exit(fail(err))
+		}
 	case "run":
 		os.Exit(cmdRun(os.Args[2:]))
 	case "init":
@@ -66,6 +77,12 @@ func cmdRun(args []string) int {
 	retries := fs.Int("retries", 0, "retries per failing case")
 	asJSON := fs.Bool("json", false, "write the report as json")
 	only := fs.String("suite", "", "run one suite by name")
+	count := fs.Int("trials", 0, "number of trial runs")
+	var series harness.Series
+	fs.StringVar(&series.Version, "name", "", "version label")
+	fs.StringVar(&series.Dataset, "dataset", "", "dataset revision")
+	fs.StringVar(&series.Split, "split", "", "tuning, regression, validation or demo")
+	fs.StringVar(&series.Mode, "mode", "independent", "independent, replay or fixture")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -86,7 +103,31 @@ func cmdRun(args []string) int {
 		return fail(err)
 	}
 
+	trialMode, metadata := false, false
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "trials":
+			trialMode = true
+		case "name", "dataset", "split", "mode":
+			metadata = true
+		}
+	})
+	if metadata && !trialMode {
+		return fail(fmt.Errorf("trial metadata requires -trials"))
+	}
+	if trialMode {
+		if *count < 1 || *retries != 0 || (*count != 1 && series.Mode == "replay") {
+			return fail(fmt.Errorf("use positive -trials without retries and only one deterministic replay"))
+		}
+		if err := series.ValidateHeader(); err != nil {
+			return fail(err)
+		}
+		for i := range *count {
+			series.Trials = append(series.Trials, harness.Trial{ID: fmt.Sprint(i + 1), Checks: map[string]bool{}, Metrics: map[string]float64{}})
+		}
+	}
 	var suites []harness.SuiteResult
+	exit := 0
 	for _, suite := range cfg.Suites {
 		if *only != "" && suite.Name != *only {
 			continue
@@ -99,13 +140,35 @@ func cmdRun(args []string) int {
 		if err != nil {
 			return fail(err)
 		}
-		start := time.Now()
-		results := harness.Run(context.Background(), caller, cases, opt)
-		harness.ScoreAll(results, scorers)
-		suites = append(suites, harness.Summarize(suite, scorers, results, time.Since(start)))
+		for i := range max(1, *count) {
+			start := time.Now()
+			results := harness.Run(context.Background(), caller, cases, opt)
+			harness.ScoreAll(results, scorers)
+			summary := harness.Summarize(suite, scorers, results, time.Since(start))
+			if i == 0 {
+				suites = append(suites, summary)
+			}
+			if trialMode {
+				if err := series.Trials[i].Add(summary); err != nil {
+					return fail(err)
+				}
+				if !summary.Pass() {
+					exit = 1
+				}
+			}
+		}
 	}
 	if len(suites) == 0 {
 		return fail(fmt.Errorf("no suite named %q, config has: %s", *only, strings.Join(cfg.SuiteNames(), ", ")))
+	}
+	if trialMode {
+		if err := series.Validate(); err != nil {
+			return fail(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(series); err != nil {
+			return fail(err)
+		}
+		return exit
 	}
 	if *asJSON {
 		return harness.ReportJSON(os.Stdout, suites)
