@@ -32,7 +32,27 @@ find the log lines that belong to a failed case in the report.
   <img alt="mlv-eval reads the test cases from cases.jsonl, sends each input to your system over HTTP or on stdin, scores the answers, and writes a report and an exit code" src="assets/how-it-works-light.svg">
 </picture>
 
+## See a regression in 30 seconds
+
+From the repository root, use Go 1.24 or newer. Once the Go dependencies
+are cached, the demo runs offline.
+
+```sh
+go run ./cmd/mlv-eval diff demo/baseline.json demo/candidate.json
+```
+
+The synthetic support assistant passes a median of 75% of checks, up from
+50%. But it handles duplicate charges correctly only once in three attempts.
+The baseline got all three right. The two JSON files contain every observation
+so you can verify the result without an API key. These are illustrative
+fixtures, not measurements of a live model.
+
 ## Install
+
+For trials and comparisons, build the current checkout with
+`go install ./cmd/mlv-eval`. The v0.1.0 release predates these commands.
+
+For the latest tagged release, run
 
 ```sh
 go install github.com/surajmandalcell/mlv-eval/cmd/mlv-eval@latest
@@ -271,11 +291,45 @@ and your system is written in the language that the tool supports. Use
 mlv-eval if your system is written in a different language, or if you only
 need a pass or fail gate in CI.
 
+## Compare versions
+
+Run each target against the same inputs, expected outputs and scorer settings.
+For example, from a configured project, run this once per version, changing
+the target, version label and output filename together.
+
+```sh
+mlv-eval run -trials 3 -name baseline -dataset tickets-v1 -split regression > baseline.json
+# Switch the configured target before the next command.
+mlv-eval run -trials 3 -name candidate -dataset tickets-v1 -split regression > candidate.json
+mlv-eval diff baseline.json candidate.json
+```
+
+Each trial calls the target again. Reset state between calls and disable
+caching for independent observations. Retries are disabled in trial mode.
+A gate miss in any trial exits 1 and preserves the series. A target error
+invalidates the series and exits 2. The existing single-run JSON is unchanged.
+
+Each native check is one case and scorer pair. Full credit (1) passes.
+Fractional scores still contribute to the scorer mean. The report shows
+the median and range across trials. Pass@k is the fraction of checks passing
+at least once in k trials. Pass^k is the fraction passing every time.
+These are observed frequencies. Three trials give limited evidence about
+future reliability. A change in pass count is descriptive, not a significance test.
+
+External graders can emit the [same format](demo/baseline.json). Use a stable
+check name, a unique ID per trial, optional numeric `metrics` and optional
+string array `notes`. Leave unknown checks out of both reports. Keep sensitive
+data out of names and notes. Use `-mode replay` for a single deterministic run,
+`fixture` for examples or `independent` for fresh trials. Choose `tuning`,
+`regression`, `validation` or `demo` as the split. The caller owns provenance.
+Diff requires matching datasets, splits, modes, counts, checks and metric keys.
+It exits 0 for a valid comparison even when a check regresses.
+
 ## Status
 
-Version 0.1. The next planned features are tracing (`mlv-eval ui`, which will
+The next planned feature is tracing (`mlv-eval ui`, which will
 show the steps of each case as a timeline from OTLP data, the OpenTelemetry
-trace format) and `mlv-eval diff`. See the
+trace format). See the
 [milestones](https://github.com/surajmandalcell/mlv-eval/milestones).
 
 ## License
