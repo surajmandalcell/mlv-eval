@@ -15,6 +15,16 @@ func writeConfig(t *testing.T, body string) string {
 	return p
 }
 
+func TestRelativeConfigResolvesCommandInputs(t *testing.T) {
+	c, err := Load("../../examples/image2meta/mlv-eval.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(c.Dir) {
+		t.Fatalf("resolve %q before the target changes working directory", c.Dir)
+	}
+}
+
 func TestLoadScalarTarget(t *testing.T) {
 	c, err := Load(writeConfig(t, `
 target: http://localhost:9000/eval
