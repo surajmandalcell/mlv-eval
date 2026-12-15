@@ -34,11 +34,11 @@ find the log lines that belong to a failed case in the report.
 
 ## See a regression in 30 seconds
 
-From the repository root, use Go 1.24 or newer. Once the Go dependencies
+From the repository root, use Make and Go 1.24 or newer. Once the Go dependencies
 are cached, the demo runs offline.
 
 ```sh
-go run ./cmd/mlv-eval diff demo/baseline.json demo/candidate.json
+make demo
 ```
 
 The synthetic support assistant passes a median of 75% of checks, up from
@@ -47,40 +47,19 @@ The baseline got all three right. The two JSON files contain every observation
 so you can verify the result without an API key. These are illustrative
 fixtures, not measurements of a live model.
 
-## Install
+## Run the examples
 
-For trials and comparisons, build the current checkout with
-`go install ./cmd/mlv-eval`. The v0.1.0 release predates these commands.
-
-For the latest tagged release, run
-
-```sh
-go install github.com/surajmandalcell/mlv-eval/cmd/mlv-eval@latest
-```
-
-You can also download a ready-made binary from the
-[releases](https://github.com/surajmandalcell/mlv-eval/releases) page.
-
-## Quickstart
+Make builds the checkout into a local executable called `mlv-eval`.
+No global installation or PATH changes are needed. The demo compares two
+saved reports. To call the bundled mock targets and grade their answers, run
 
 ```sh
-mlv-eval init image2meta   # writes a runnable project, images and all
-mlv-eval run               # scores it and sets the exit code
+make examples
 ```
 
-The first command creates a complete example project in the current folder,
-including its test images. The second command runs the tests and reports the
-scores.
-
-This example passes without a model and without a network connection, because
-the project points at a mock: a small fake system, built into mlv-eval, that
-returns fixed answers. When you want to test your own service, change the
-`target` in the config file to point at it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
-  <img alt="terminal session: mlv-eval init image2meta writes an example project, then mlv-eval run scores it and prints GATE PASS" src="assets/demo-light.svg">
-</picture>
+The examples cover image detection, search ranking and text extraction.
+Use `make run` for image detection alone. To score your own service, set
+`target` in your config and run `make run CONFIG=your-project/mlv-eval.yaml`.
 
 ## Configure
 
@@ -232,10 +211,10 @@ low score. A CI pipeline needs only this exit code.
 </picture>
 
 ```yaml
-- run: mlv-eval run
+- run: make run CONFIG=your-project/mlv-eval.yaml
 ```
 
-Add `-json` to get the report as JSON, for example to post it as a comment on
+Add `FLAGS=-json` to get the report as JSON, for example to post it as a comment on
 a pull request or to keep it as a record.
 
 ## Keeping private data out
@@ -252,17 +231,21 @@ The tool is public, but your data can stay private.
 ## Commands
 
 ```
-mlv-eval init [preset]   write a runnable example project here
-mlv-eval run [flags]     score every suite and set the exit code
-mlv-eval mock <preset>   stand in target used by the bundled examples
-mlv-eval version
+make help       list the targets
+make demo       compare the two synthetic reports
+make examples   run all bundled projects
+make run        run one configured project
+make baseline   save baseline trials
+make candidate  save candidate trials
+make diff       compare the saved trials
+make test       run the test suite
+make lint       check formatting, vet and lint
 ```
 
-Flags for `run`:
+Pass optional flags with `make run FLAGS="-suite search -json"`.
 
 | Flag | What it does |
 | --- | --- |
-| `-c` | path of the config file |
 | `-suite` | run only the suite with this name |
 | `-json` | write the report as JSON |
 | `-concurrency` | how many cases to send at the same time |
@@ -294,20 +277,26 @@ need a pass or fail gate in CI.
 ## Compare versions
 
 Run each target against the same inputs, expected outputs and scorer settings.
-For example, from a configured project, run this once per version, changing
-the target, version label and output filename together.
+From the repository root, change only the target between the two runs.
+Make names the reports for you.
 
 ```sh
-mlv-eval run -trials 3 -name baseline -dataset tickets-v1 -split regression > baseline.json
+make baseline CONFIG=tickets/mlv-eval.yaml DATASET=tickets-v1
 # Switch the configured target before the next command.
-mlv-eval run -trials 3 -name candidate -dataset tickets-v1 -split regression > candidate.json
-mlv-eval diff baseline.json candidate.json
+make candidate CONFIG=tickets/mlv-eval.yaml DATASET=tickets-v1
+make diff
 ```
+
+Make defaults to three trials and the regression split. Override these with
+`TRIALS` and `SPLIT`. Reports go under `data/private/reports`. Set `REPORTS`
+to a fresh directory on all three commands to keep another comparison.
+Make refuses to overwrite existing reports.
 
 Each trial calls the target again. Reset state between calls and disable
 caching for independent observations. Retries are disabled in trial mode.
-A gate miss in any trial exits 1 and preserves the series. A target error
-invalidates the series and exits 2. The existing single-run JSON is unchanged.
+The executable exits 1 on a gate miss and preserves the series. A target
+error invalidates the series and exits 2. Make reports either as a failed
+target. The existing single-run JSON is unchanged.
 
 Each native check is one case and scorer pair. Full credit (1) passes.
 Fractional scores still contribute to the scorer mean. The report shows
@@ -319,8 +308,8 @@ future reliability. A change in pass count is descriptive, not a significance te
 External graders can emit the [same format](demo/baseline.json). Use a stable
 check name, a unique ID per trial, optional numeric `metrics` and optional
 string array `notes`. Leave unknown checks out of both reports. Keep sensitive
-data out of names and notes. Use `-mode replay` for a single deterministic run,
-`fixture` for examples or `independent` for fresh trials. Choose `tuning`,
+data out of names and notes. Use `MODE=replay TRIALS=1` for a deterministic run.
+Make defaults to `fixture` under `examples/` and `independent` elsewhere. Choose `tuning`,
 `regression`, `validation` or `demo` as the split. The caller owns provenance.
 Diff requires matching datasets, splits, modes, counts, checks and metric keys.
 It exits 0 for a valid comparison even when a check regresses.

@@ -56,5 +56,4 @@ First release.
 - Secret hygiene: `.env` for targets and keys, gitleaks in CI, and a
   pre-commit hook that blocks terms from an uncommitted word list.
 
-Next: `mlv-eval ui` with per-case OTLP traces, and `mlv-eval diff` against a
-baseline run.
+Next: `mlv-eval ui` with per-case OTLP traces.

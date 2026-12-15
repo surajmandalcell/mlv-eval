@@ -10,5 +10,4 @@ Set Height 620
 Set Theme "Github Dark"
 Set Padding 22
 
-Type "mlv-eval init image2meta"  Sleep 400ms  Enter  Sleep 1.6s
-Type "mlv-eval run"              Sleep 400ms  Enter  Sleep 3s
+Type "make demo"  Sleep 400ms  Enter  Sleep 5s

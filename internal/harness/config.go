@@ -52,7 +52,11 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Dir(path)
+	// Command targets run inside the config directory, so relative paths would resolve twice.
+	dir, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
 	if err := LoadDotenv(dir); err != nil {
 		return nil, err
 	}
